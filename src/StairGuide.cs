@@ -50,9 +50,8 @@ internal static class StairGuide {
  // Drawn each tool frame, independent of prefab loading and preview mesh creation.
  internal static void Draw(OverlayRenderSystem overlay,Stair stair,bool hasMesh,Color? overrideColor=null){
   bool valid=RoutePlan.Build(stair,out var plan,out _);
-  var color=!valid?new Color(1f,.22f,.16f,.85f):hasMesh?new Color(.2f,.85f,.95f,.75f):new Color(1f,.65f,.2f,.8f);
-  if(overrideColor.HasValue)color=overrideColor.Value;
-  if(valid&&plan.Gentle)color=new Color(1f,.65f,.2f,.85f);
+  var color=!valid?new Color(1f,.22f,.16f,.85f):new Color(.2f,.85f,.95f,.75f);
+  if(valid&&overrideColor.HasValue)color=overrideColor.Value;
   if(valid){foreach(var run in plan.Runs)Segment(overlay,run.A,run.B,stair.Width,color);foreach(var pad in plan.Pads)Segment(overlay,pad.Center-pad.Forward*(pad.Length*.5f),pad.Center+pad.Forward*(pad.Length*.5f),pad.Width,color);}
   else for(int i=1;i<stair.Points.Count;i++)Segment(overlay,stair.Point(i-1),stair.Point(i),stair.Width,color);
  }

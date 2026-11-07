@@ -1,6 +1,6 @@
 # Stair Builder
 
-Version **0.9.14**. A Cities: Skylines II code mod for customizable stairs and ramps.
+Version **0.9.34**. A Cities: Skylines II code mod for customizable stairs and ramps.
 
 - [Download on Paradox Mods](https://mods.paradoxplaza.com/mods/166123/Windows)
 - [English guide](docs/description.en.md)
@@ -35,7 +35,7 @@ Stair designs are serialized into city saves. Templates are separate local data 
 
 Pedestrian access depends on endpoint connections. Gizmo integration supports translation only. Move It support is limited to a single staircase via the custom bridge, without native mixed selections, marquee selection, rotation, or undo/redo.
 
-The 0.9.14 C#/Burst and UI builds passed. The latest selection-stage Gizmo shortcuts and template workflow have not yet been rechecked in a live game. Build success is not a claim of full mod-combination compatibility.
+C#/Burst and UI builds passed. The latest interaction changes have not been independently rechecked in a live game for this release.
 
 ## Source and third-party code
 

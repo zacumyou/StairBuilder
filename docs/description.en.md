@@ -6,6 +6,16 @@ A path up to a hilltop park, a narrow passage beside a building, or a timber dec
 
 **Pick a start and an end, then adjust the height and width.** Add more points to turn a corner, or switch to a ramp when that suits the space better.
 
+## Stairs your citizens can actually use
+
+Placed a staircase prop, only to watch your citizens take the long way around?
+
+**Stair Builder creates a pedestrian route along with your staircase.** Unlike a decorative stair prop, it can connect spaces at different heights and give citizens a way through.
+
+Build a shortcut to a hilltop park or a staircase between buildings. **Make it part of your city's everyday routes, as well as its scenery!**
+
+Connect both ends to paths or spaces pedestrians can reach. Citizens need a connected route and somewhere to go before they can use it.
+
 ## Installation
 
 **Required assets:** Subscribe to [CS KR Stair Builder Dependency](https://mods.paradoxplaza.com/mods/166122/Windows) and enable it in the same playset as Stair Builder. The asset pack alone does not provide the building tool.
@@ -16,7 +26,7 @@ A path up to a hilltop park, a narrow passage beside a building, or a timber dec
 
 ## Features
 
-- **Six styles** — Classic, Modern, Weathered, Tunnel, Steel, and Timber Deck.
+- **Seven styles** — Classic, Modern, Weathered, Tunnel, Steel, Timber Deck, and Footbridge.
 - **Railings and colors** — Choose the staircase and railing finishes separately.
 - **Drag to resize** — Grab a side edge and adjust the width in 0.1 m steps.
 - **Extra points and height controls** — Build turns and level sections along the way.
@@ -40,7 +50,7 @@ To change an existing staircase, select it and choose **Edit**. Finish with **Ap
 
 Click **Add point**, then choose the next position to extend the staircase. Turn a corner or add a level walkway. **Match previous point height** helps keep adjacent points at the same elevation.
 
-An added point starts at the **previous endpoint's absolute height, with snapping switched off**. It won't suddenly drop to the ground. Adjust its height as needed, and turn snapping back on using the icons below.
+An added point starts at the **previous endpoint's absolute height and keeps your current snapping settings**. Use the floating **+** beside the endpoint to extend it. Right-click while adding a point to cancel that addition. The endpoint's delete icon removes the last point, while keeping at least two points.
 
 For a sloped walkway, choose **Layout → Ramp**. If the slope is too steep, increase the length or reduce the height difference.
 
@@ -54,6 +64,7 @@ Open the **Appearance** tab and choose a colored style icon. You can change styl
 - **Tunnel** — Covered stairways
 - **Steel** — Industrial sites and exterior metal stairs
 - **Timber Deck** — Hiking trails, walking paths, and woodland rest areas
+- **Footbridge** — Weathered concrete steps, painted steel supports, and pale railings
 
 Choose the **railing** separately. Keep the style's default, try another railing or curb, or leave the sides open.
 
@@ -76,7 +87,7 @@ Snapping helps place points on nearby surfaces or alignment lines. Toggle each o
 - **Object / road surfaces:** Place points using those surfaces.
 - **Direction snapping:** From the third point onward, align with the previous segment or a right angle.
 - **Point alignment:** Snap to alignment lines through existing points and their intersections.
-- **Right-angle turns:** Set the next segment at a right angle.
+- **Right-angle turns:** Align the next segment straight ahead or at a right angle.
 - **Guide lines:** Show alignment guides. Showing a guide and enabling snapping are separate options.
 
 The nearby `− / +` buttons adjust the **snap detection range**. Reduce it if points keep snapping somewhere you don't want. This is separate from the 0.1 m width increments.
@@ -87,7 +98,7 @@ New staircases start with surface, direction, and point-alignment snapping enabl
 
 Click the floating **Save as template icon** above the preview or a completed staircase. Give it a name and save. Leave the name blank to use an automatically generated name.
 
-To reuse it, open **Templates** in the panel and click a template name. **Your current valid staircase is completed first, then you begin placing a new staircase from the selected template.** If you're still placing a point or the current staircase cannot be completed, finish that step first.
+To reuse it, open the **Templates** tab and click a template name. **Your current valid staircase is completed first, then you begin placing a new staircase from the selected template.** If you're still placing a point or the current staircase cannot be completed, finish that step first.
 
 Choose a position and use **Rotate left 90° / Rotate right 90°** if needed. Click to place it, then **Create** to finish!
 
@@ -97,13 +108,21 @@ Store up to **50 templates**, with **search, rename, overwrite with the current 
 
 Select or edit a completed staircase to show its floating action icons. Hover over each icon to see what it does.
 
-- **Copy:** Place another staircase with the same design. Choose its position and orientation, then click **Create**. This icon is hidden while creating a brand-new staircase.
+- **Copy:** Place another staircase with the same design. Choose its position and orientation, then click to place the whole staircase. The completed copy stays selected as one object. Choose **Edit** when you want to change individual points. This icon is hidden while creating a brand-new staircase.
 - **Move:** Relocate the whole staircase while keeping its height. Choose the new position, then click **Apply changes**.
 - **Save as template:** Keep the current design for later.
 
 With **Gizmo XYZ**, select a completed staircase and press **Ctrl+T to move** or **Ctrl+D to duplicate**. You don't need to enter editing mode first. These shortcuts also work while editing an existing staircase. The integration moves the whole staircase; rotation is not supported.
 
 Stair Builder's own placement, copy, and move tools work without Gizmo XYZ.
+
+## A few handy controls
+
+Use **Undo / Redo** at the top of the panel to step back or forward through edits to points, supports, styles, colors, and width. Unavailable actions appear dimmed.
+
+While editing, hover over the staircase base to add a support where the support button appears. Select a support and use its red delete button to remove it.
+
+Drag the panel header to move the window. Its position is remembered the next time you open the game.
 
 ## Before you build
 

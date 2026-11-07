@@ -5,6 +5,8 @@ namespace StairBuilder {
 // Derived visual data: no new saved entities or changes to pedestrian topology.
 internal static class SupportPlan {
  internal const float MaxSpacing=8f;
+ internal const int ManualKey=1900000;
+ internal static bool ValidAnchor(Stair s,float v)=>Layout.Finite(v)&&v>=0&&v<s.Points.Count-1;
  internal static bool RemovedWithLastPoint(int key,int lastPoint){
   if(key>=1000000)return ((key-1000000)/1000)/16==lastPoint-1;
   int pad=key/1000;
@@ -27,9 +29,32 @@ internal static class SupportPlan {
   if(nearestRamp)return style==1||style==3?.50f:.32f;
   return (style==1||style==3?.33f:.15f)*rise/.17f;
  }
- internal static List<Pier> Build(RoutePlan route,float width,Func<Vector3,float> terrain,ISet<int> hidden=null,bool steel=false,int style=0,bool rampDeck=false){
+ // Project onto the existing derived deck, without rebuilding route geometry.
+ internal static bool TryManual(RoutePlan route,Stair stair,Vector3 target,Func<Vector3,float> terrain,out Pier pier){
+  pier=null;float best=float.PositiveInfinity;Vector3 surface=default,forward=default;float depth=0;
+  foreach(var pad in route.Pads){
+   float along=Mathf.Clamp(Vector3.Dot(target-pad.Center,pad.Forward),-pad.Length*.5f,pad.Length*.5f);
+   var p=pad.Center+pad.Forward*along;float score=(p-target).sqrMagnitude;
+   if(score<best){best=score;surface=p;forward=pad.Forward;depth=stair.Style>=4?(stair.Style==6?.515f:.32f)+.015f:(stair.Ramp?.32f+(stair.Style==1||stair.Style==3?.18f:0):PadThickness(route,pad,stair.Style))-.012f;}
+  }
+  foreach(var run in route.Runs){
+   var delta=run.B-run.A;float t=Mathf.Clamp01(Vector3.Dot(target-run.A,delta)/delta.sqrMagnitude);var p=run.A+delta*t;float score=(p-target).sqrMagnitude;
+   if(score<best){best=score;surface=p;forward=delta;
+    float cosine=new Vector2(delta.x,delta.z).magnitude/delta.magnitude;
+    depth=stair.Style>=4?(stair.Style==6?.515f:.32f)/cosine+.015f:run.Ramp?(.32f+(stair.Style==1||stair.Style==3?.18f:0))*cosine-.012f:(.15f+(stair.Style==1||stair.Style==3?.18f:0))*run.Rise/.17f-.015f;
+   }
+  }
+  if(!Layout.Finite(best)||forward.sqrMagnitude<.0001f)return false;
+  var top=surface-Vector3.up*depth;float ground=terrain(top);
+  foreach(float x in new[]{-.36f,.36f})foreach(float z in new[]{-.4f,.4f})ground=Mathf.Min(ground,terrain(top+new Vector3(x,0,z)));
+  if(top.y-ground<.55f)return false;
+  var up=Vector3.Cross(forward.normalized,Vector3.Cross(Vector3.up,forward).normalized);
+  pier=new Pier{Top=top,Forward=forward,Up=up,Width=stair.Width*.8f,Bottom=ground-.20f};return true;
+ }
+ internal static List<Pier> Build(RoutePlan route,float width,Func<Vector3,float> terrain,ISet<int> hidden=null,bool steel=false,int style=0,bool rampDeck=false,Stair stair=null){
   var result=new List<Pier>();
   float extra=style==1||style==3?.18f:0;
+  float beamDepth=style==6?.515f:.32f;
   bool ramp=rampDeck;
   float spacing=steel?4f:MaxSpacing;float minimumSpacing=steel?1.2f:Mathf.Max(2.5f,width*.85f);
   void Add(int key,Vector3 top,Vector3 forward,float bearingWidth,bool landing=false){
@@ -54,7 +79,7 @@ internal static class SupportPlan {
    var pad=route.Pads[padIndex];
    // Use the same slab depth as the renderer, including the surface clearance.
    void At(int slot,float distance){
-    Add(pad.SupportId*1000+slot,pad.Center+pad.Forward*distance+Vector3.up*(steel?-.335f:-(ramp?.32f+extra:PadThickness(route,pad,style))-.003f+.015f),
+    Add(pad.SupportId*1000+slot,pad.Center+pad.Forward*distance+Vector3.up*(steel?-beamDepth-.015f:-(ramp?.32f+extra:PadThickness(route,pad,style))-.003f+.015f),
      pad.Forward,Mathf.Min(width,pad.Width)*.8f,slot==0);
    }
    At(0,0);
@@ -72,13 +97,21 @@ internal static class SupportPlan {
    // Even a single inclined flight gets a central support when elevated.
    for(int i=0;i<bays;i++){
     float t=(i+.5f)/bays;
-    Add(1000000+run.SupportId*1000+i,Vector3.Lerp(run.A,run.B,t)+(steel?Vector3.up*(-.32f/(horizontal.magnitude/delta.magnitude)-.015f):run.Ramp?(Quaternion.LookRotation(delta)*Vector3.up)*(-.32f-extra+.015f)-Vector3.up*.003f:Vector3.up*(-(.15f+extra)*run.Rise/.17f+.015f)),
+    Add(1000000+run.SupportId*1000+i,Vector3.Lerp(run.A,run.B,t)+(steel?Vector3.up*(-beamDepth/(horizontal.magnitude/delta.magnitude)-.015f):run.Ramp?(Quaternion.LookRotation(delta)*Vector3.up)*(-.32f-extra+.015f)-Vector3.up*.003f:Vector3.up*(-(.15f+extra)*run.Rise/.17f+.015f)),
      delta,width*.8f);
    }
   }
   // Remove after spacing resolution so a deleted pier is not immediately replaced
   // by a candidate that used to be suppressed for being too close.
   if(hidden!=null)result.RemoveAll(p=>hidden.Contains(p.Key));
+  if(stair!=null)for(int i=0;i<stair.AddedSupports.Count;i++){
+   float anchor=stair.AddedSupports[i];if(!ValidAnchor(stair,anchor))continue;
+   int segment=(int)anchor;var target=Vector3.Lerp(stair.Point(segment),stair.Point(segment+1),anchor-segment);
+   if(TryManual(route,stair,target,terrain,out var pier)){
+    bool near=false;foreach(var old in result){var d=old.Top-pier.Top;if(new Vector2(d.x,d.z).sqrMagnitude<.81f){near=true;break;}}
+    if(!near){pier.Key=ManualKey+i;result.Add(pier);}
+   }
+  }
   return result;
  }
 }

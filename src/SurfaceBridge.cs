@@ -35,11 +35,11 @@ internal static class SurfaceBridge {
   patch.Invoke(harmony,new object[]{ray,null,Method(nameof(Raycast)),null,null});
   patch.Invoke(harmony,new object[]{raySingle,null,Method(nameof(Raycast)),null,null});
   patch.Invoke(harmony,new object[]{snap,Method(nameof(BeforeSnap)),Method(nameof(AfterSnap)),null,Method(nameof(FinishSnap))});
-  failed=false;logged=false;Event("surface.connected","Native Create placement; ObjectSurface toggle; standalone props/decals");
+  failed=false;logged=false;Event("surface.connected","Native Create/Move placement; ObjectSurface toggle; standalone props/decals");
  }catch(Exception e){Failure("surface.unavailable",e);Dispose();}}
  static bool Eligible(ToolBaseSystem tool,out ObjectToolSystem objects,out Snap snap){
   objects=tool as ObjectToolSystem;snap=Snap.None;
-  if(failed||objects==null||objects.actualMode!=ObjectToolSystem.Mode.Create||objects.prefab==null||(probeTool!=tool&&tool.World.GetExistingSystemManaged<ToolSystem>()?.activeTool!=tool))return false;
+  if(failed||objects==null||(objects.actualMode!=ObjectToolSystem.Mode.Create&&objects.actualMode!=ObjectToolSystem.Mode.Move)||objects.prefab==null||(probeTool!=tool&&tool.World.GetExistingSystemManaged<ToolSystem>()?.activeTool!=tool))return false;
   var input=InputManager.instance;if(probeTool!=tool&&(!Application.isFocused||input.hasInputFieldFocus||input.overlayActive||!input.controlOverWorld))return false;
   snap=ToolBaseSystem.GetActualSnap(tool.selectedSnap,(Snap)onMask.GetValue(tool),(Snap)offMask.GetValue(tool));if((snap&Snap.ObjectSurface)==0)return false;
   var prefab=tool.World.GetExistingSystemManaged<PrefabSystem>().GetEntity(objects.prefab);
@@ -50,20 +50,26 @@ internal static class SurfaceBridge {
   if(em.HasBuffer<SubNet>(prefab)&&em.GetBuffer<SubNet>(prefab,true).Length>0)return false;
   if(em.HasBuffer<Game.Prefabs.SubLane>(prefab)&&em.GetBuffer<Game.Prefabs.SubLane>(prefab,true).Length>0)return false;
   var flags=em.GetComponentData<PlaceableObjectData>(prefab).m_Flags;
-  return (flags&(Game.Objects.PlacementFlags.Floating|Game.Objects.PlacementFlags.Hovering|Game.Objects.PlacementFlags.Shoreline|Game.Objects.PlacementFlags.RoadSide|Game.Objects.PlacementFlags.RoadEdge|Game.Objects.PlacementFlags.RoadNode|Game.Objects.PlacementFlags.NetObject|Game.Objects.PlacementFlags.Attached))==0;
+  return (flags&(Game.Objects.PlacementFlags.Floating|Game.Objects.PlacementFlags.Hovering|Game.Objects.PlacementFlags.Shoreline|Game.Objects.PlacementFlags.NetObject|Game.Objects.PlacementFlags.Attached))==0;
  }
 
  static bool Hit(ToolBaseSystem tool,out float3 position,out float3 normal){
-  position=normal=default;var camera=Camera.main;var mouse=Mouse.current;if(camera==null||mouse==null)return false;
+  position=normal=default;
   var state=tool.World.GetExistingSystemManaged<StairSystem>();if(state==null||!state.Ready)return false;
-  var cursor=mouse.position.ReadValue();var ray=probeTool==tool&&probeRay.HasValue?probeRay.Value:camera.ScreenPointToRay(new Vector3(cursor.x,cursor.y,0));
+  Ray ray;
+  if(probeTool==tool&&probeRay.HasValue)ray=probeRay.Value;
+  else {
+   var cameras=tool.World.GetExistingSystemManaged<Game.Rendering.CameraUpdateSystem>();
+   if(cameras==null||!cameras.TryGetViewer(out var viewer))return false;
+   var line=ToolRaycastSystem.CalculateRaycastLine(viewer.camera);
+   ray=new Ray(line.a,math.normalize(line.b-line.a));
+  }
   if(!state.SurfaceHit(ray,out float distance,out var n))return false;
-  if(probeTool!=tool&&tool.World.GetExistingSystemManaged<ToolRaycastSystem>().GetRaycastResult(out var native)&&Vector3.Dot((Vector3)native.m_Hit.m_HitPosition-ray.origin,ray.direction)+.02f<distance)return false;
+  if(probeTool!=tool&&tool.World.GetExistingSystemManaged<ToolRaycastSystem>().GetRaycastResult(out var native)&&!state.IsSurfaceHelper(native.m_Owner)&&Vector3.Dot((Vector3)native.m_Hit.m_HitPosition-ray.origin,ray.direction)+.02f<distance)return false;
   position=ray.GetPoint(distance);normal=n;return true;
  }
  static void Raycast(ToolBaseSystem __instance,ref ControlPoint __0,ref bool __result){try{
   if(!Eligible(__instance,out _,out _)||!Hit(__instance,out var p,out var n))return;
-  var camera=Camera.main;if(probeTool!=__instance&&__result&&__0.m_OriginalEntity==Entity.Null&&camera!=null&&Vector3.Distance(camera.transform.position,(Vector3)__0.m_HitPosition)+.02f<Vector3.Distance(camera.transform.position,(Vector3)p))return;
   __0=new ControlPoint{m_Position=p,m_HitPosition=p,m_HitDirection=n,m_Rotation=quaternion.identity,m_OriginalEntity=Entity.Null,m_ElementIndex=new int2(-1)};__result=true;
  }catch(Exception e){Stop(e);}}
  static void BeforeSnap(ObjectToolSystem __instance,JobHandle inputDeps,out SnapState __state){
@@ -113,6 +119,19 @@ internal static class SurfaceBridge {
  internal static void Dispose(){if(harmony!=null){try{harmonyType.GetMethod("UnpatchAll",new[]{typeof(string)})?.Invoke(harmony,new object[]{"zacum.StairBuilder.Surface"});}catch(Exception e){Failure("surface.unpatch.failed",e);}harmony=null;}}
 }
 public partial class StairSystem {
+ // Invisible walking areas and access markers must not occlude their own stair mesh.
+ internal bool IsSurfaceHelper(Entity entity){
+  for(int depth=0;entity!=Entity.Null&&depth<16;depth++){
+   foreach(var stair in Stairs){
+    if(entity==stair.Area||entity==stair.AccessA||entity==stair.AccessB)return true;
+    if(stair.ExtraPaths!=null&&stair.ExtraPaths.Contains(entity)&&
+       (EntityManager.HasComponent<Game.Areas.Area>(entity)||(EntityManager.HasComponent<PrefabRef>(entity)&&EntityManager.HasComponent<RouteConnectionData>(EntityManager.GetComponentData<PrefabRef>(entity).m_Prefab))))return true;
+   }
+   if(!EntityManager.HasComponent<Game.Common.Owner>(entity))break;
+   entity=EntityManager.GetComponentData<Game.Common.Owner>(entity).m_Owner;
+  }
+  return false;
+ }
  internal bool SurfaceHit(Ray ray,out float distance,out Vector3 normal){
   distance=float.PositiveInfinity;normal=default;
   foreach(var visual in visuals.Values){if(visual.Root==null||!visual.Root.activeInHierarchy)continue;if(visual.Hit(ray,out var d,out _,out var n,true)&&d<distance){distance=d;normal=n;}}

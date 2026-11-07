@@ -4,7 +4,7 @@ public partial class StairSystem {
  internal bool RightAngle=>addRightAngle??Mod.Options.RightAngle;
  internal int HoverStairId,HoverSupport=-1,HoverPoint=-1,SelectedSupport=-1;
  internal bool DraggingPoint;int dragCandidate=-1;Vector2 dragOrigin;float surfaceOffset;
- internal void ArmPointDrag(int index){if(Draft==null||!HaveB||MovingPoint>=0||UnityEngine.InputSystem.Mouse.current==null)return;SelectPoint(index);dragCandidate=index;dragOrigin=UnityEngine.InputSystem.Mouse.current.position.ReadValue();}
+ internal void ArmPointDrag(int index){if(Draft==null||!HaveB||MovingPoint>=0||UnityEngine.InputSystem.Mouse.current==null)return;SelectPoint(index,false);dragCandidate=index;dragOrigin=UnityEngine.InputSystem.Mouse.current.position.ReadValue();}
  internal void PollPointDrag(Vector2 position,bool held){
   if(dragCandidate<0)return;
   if(!held){dragCandidate=-1;return;}
@@ -20,7 +20,7 @@ public partial class StairSystem {
  using(var perf=PerformanceLog.Begin("selection.hover",0,false)){try{
   if(GizmoHeld){HoverSupport=HoverPoint=-1;HoverStairId=0;return;}
   HoverSupport=-1;
-  if(Draft!=null){preview?.Hit(ray,out _,out HoverSupport);HoverStairId=Draft.Id;}
+  if(Draft!=null){if(preview!=null&&preview.Hit(ray,out float hit,out HoverSupport))UpdateSupportHover(ray.GetPoint(hit),HoverSupport);else if(UnityEngine.Time.realtimeSinceStartup-supportHoverTime>1.2f)supportCandidate=-1;HoverStairId=Draft.Id;}
   else{
    int old=HoverStairId;HoverStairId=0;float best=float.PositiveInfinity;
    foreach(var pair in visuals)if(pair.Value.Hit(ray,out float d,out int support)&&d<best){
@@ -51,9 +51,9 @@ public partial class StairSystem {
  }
  bool branchPlacement;Stair branchParent;Vector3 branchOrigin;
  internal bool CanBranch=>Draft!=null&&Draft.Id>0&&HaveA&&HaveB&&MovingPoint<0&&!GizmoHeld&&Stairs.Find(s=>s.Id==Draft.Id).DeckColor==Draft.DeckColor&&Stairs.Find(s=>s.Id==Draft.Id).RailColor==Draft.RailColor&&SameRoute(Stairs.Find(s=>s.Id==Draft.Id),Draft)&&Stairs.Find(s=>s.Id==Draft.Id).SuppressedSupports.SetEquals(Draft.SuppressedSupports);
- void SelectPoint(int index){
+ void SelectPoint(int index,bool sound=true){
   if(Draft==null||MovingPoint>=0||index<0||index>=Draft.Points.Count)return;
-  heightReference=0;ActivePoint=index;SelectedSupport=HoverSupport=-1;Status="pointSelected";PlayStairSound(5);
+  heightReference=0;ActivePoint=index;SelectedSupport=HoverSupport=-1;Status="pointSelected";if(sound)PlayStairSound(5);
  }
  void BeginBranch(){
   if(!CanBranch)return;
@@ -73,11 +73,14 @@ public partial class StairSystem {
  }
  void DeleteSupport(){
   if(Draft==null||SelectedSupport<0||MovingPoint>=0)return;
-  Draft.SuppressedSupports.Add(SelectedSupport);SelectedSupport=HoverSupport=-1;
+  if(SelectedSupport>=SupportPlan.ManualKey){int index=SelectedSupport-SupportPlan.ManualKey;if(index<Draft.AddedSupports.Count)Draft.AddedSupports.RemoveAt(index);}
+  else Draft.SuppressedSupports.Add(SelectedSupport);SelectedSupport=HoverSupport=-1;
   Rebuild();Status="supportRemoved";PlayStairSound(3);
  }
  static bool SameRoute(Stair a,Stair b){
   if(a==null||a.Style!=b.Style||a.Solid!=b.Solid||a.Railing!=b.Railing||a.Width!=b.Width||a.Ramp!=b.Ramp||a.AutoLandings!=b.AutoLandings||a.Points.Count!=b.Points.Count)return false;
+  if(a.AddedSupports.Count!=b.AddedSupports.Count)return false;
+  for(int i=0;i<a.AddedSupports.Count;i++)if(a.AddedSupports[i]!=b.AddedSupports[i])return false;
   for(int i=0;i<a.Points.Count;i++)if(a.Points[i].Ground!=b.Points[i].Ground||a.Points[i].Offset!=b.Points[i].Offset)return false;
   return true;
  }

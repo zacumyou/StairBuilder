@@ -15,6 +15,21 @@ public partial class StairSystem {
    return string.Format(CultureInfo.InvariantCulture,"{0:F3},{1:F3}",p.x*100,(1-p.y)*100);
   }
  }
+ internal string PointAction {
+  get {
+   if(!Ready||!Open||Draft==null||!HaveA||!HaveB||MovingPoint>=0||DraggingWidth||GroupPlacement||GizmoHeld)return "";
+   if(SelectedSupport>=0&&preview!=null){
+    foreach(var pier in preview.Supports)if(pier.Key==SelectedSupport)return ActionAnchor(pier.Top-Vector3.up*.5f,"deleteSupport");
+   }
+   return ActionAnchor(Draft.Point(Draft.Points.Count-1),"addPoint");
+  }
+ }
+ static string ActionAnchor(Vector3 point,string command){
+  if(Camera.main==null)return "";
+  var p=Camera.main.WorldToViewportPoint(point);
+  if(p.z<=0||p.x<0||p.x>1||p.y<0||p.y>1)return "";
+  return string.Format(CultureInfo.InvariantCulture,"{0:F3},{1:F3},{2}",p.x*100,(1-p.y)*100,command);
+ }
  void MoveWhole(){if(CanStoreTemplate)StartGroup(Draft.Copy(),true);}
 }
 }

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.34
+
+- Added a Footbridge style with weathered finishes and adjustable colors.
+- Added Undo/Redo, endpoint add/delete buttons, and support add/delete controls.
+- Improved point movement and snapping. Short, level extensions are now easier to build.
+- Copies now stay together as a whole staircase, without jumping into endpoint editing.
+- Refreshed the panel, icons, and point list. Drag the header to move the panel; its position is remembered.
+- Reduced delays when undoing and redoing edits, and fixed duplicate click sounds.
+
+- 육교형 스타일을 추가했습니다. 사용감 있는 재질과 원하는 색으로 꾸며보세요.
+- 실행 취소·다시 실행, 끝점 추가·삭제, 지지대 추가·삭제 기능이 생겼습니다.
+- 점 이동과 스냅을 개선했습니다. 같은 높이의 짧은 평면 구간도 이어 만들기 편해졌습니다.
+- 복사한 계단은 끝점 편집으로 넘어가지 않고, 계단 전체로 선택됩니다.
+- 패널·아이콘·점 목록을 새롭게 정리했습니다. 제목 부분을 잡아 창을 옮기면 위치가 저장됩니다.
+- 실행 취소·다시 실행 시 지연을 줄이고, 클릭 소리가 겹치는 문제를 수정했습니다.
+
 ## 0.9.14 — 2026-11-03
 
 Initial public release.

@@ -1,5 +1,5 @@
 .objectActions{position:fixed;z-index:15;transform:translate(-50%,-100%);pointer-events:auto;color:#eaf1f6;font-size:13rem;}
-.objectActionBar{display:flex;align-items:center;padding:5rem;border:1rem solid #547181;border-radius:9rem;background-color:rgba(22,38,49,.96);box-shadow:0 4rem 14rem #0006;}
+.objectActionBar,.pointFloating{display:flex;align-items:center;padding:5rem;border:1rem solid #547181;border-radius:9rem;background-color:rgba(22,38,49,.96);box-shadow:0 4rem 14rem #0006;}
 .objectAction{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:36rem;height:36rem;border:0;border-radius:6rem;background-color:transparent;cursor:pointer;}
 .objectAction+.objectAction{margin-left:3rem;}.objectAction .icon{width:21rem;height:21rem;}
 .objectAction:hover,.objectAction.selected{background-color:#35677c;}.objectAction:focus-visible{outline:2rem solid #90dbea;}
@@ -20,9 +20,9 @@
 .marker:hover,.marker.hovered{background-color:#496c77;border-color:#fff2a7;box-shadow:0 0 0 4rem rgba(255,224,140,.23);}
 .marker.active{background-color:#22798c;border-color:#7aebff;box-shadow:0 0 0 3rem rgba(72,208,234,.22);}
 .marker.active:hover,.marker.active.hovered{border-color:#fff2a7;background-color:#4a7982;}
-.marker.movingMarker{background-color:#a66020;border-color:#ffcb78;box-shadow:0 0 0 5rem rgba(255,174,62,.2);pointer-events:none;}
+.marker.movingMarker{background-color:#246d86;border-color:#8ce6f5;box-shadow:0 0 0 5rem rgba(72,205,231,.2);pointer-events:none;}
 .marker:disabled{opacity:1;cursor:default;pointer-events:none;}
-.marker>.markerLabel{position:absolute;top:32rem;left:-20rem;min-width:64rem;padding:4rem 8rem;border-radius:3rem;background-color:#71481f;color:#ffe1aa;font-size:11rem;white-space:nowrap;}
+.marker>.markerLabel{position:absolute;top:32rem;left:-20rem;min-width:64rem;padding:4rem 8rem;border-radius:3rem;background-color:#204e60;color:#def8ff;font-size:11rem;white-space:nowrap;}
 .point:hover{background-color:#405a65;border-color:#f5dfa0;color:#fff;}.point:disabled{opacity:.4;cursor:default;}
 .point:focus,.button:focus,.segment:focus,.angleToggle:focus{border-color:#b5ebf6;}
 .button:disabled:hover{background-color:#344652;cursor:default;}
@@ -85,3 +85,71 @@
 .points{display:flex;flex-direction:column;flex-wrap:nowrap;}.pointRow{height:36rem;flex-shrink:0;}
 
 .templateNameEntry{position:relative;display:flex;flex:1;width:0;min-width:0;}.templateNameEntry>input{flex:1;width:0;min-width:0;}.templatePlaceholder{position:absolute;left:7rem;right:7rem;top:7rem;font-size:11rem;color:#7f98a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;}
+
+.pointFloating { position:fixed; z-index:20; pointer-events:auto; color:#eaf1f6; font-size:13rem; }
+.pointFloating .danger { color:#ffd5d5; background:#8e3838; }
+
+.historyActions{display:flex;justify-content:flex-end;padding:5rem 14rem;border-bottom:1rem solid #394854;}.historyActions>.button+.button{margin-left:5rem;}.objectAction:disabled{opacity:.35;cursor:default;}
+
+/* Neutral translucent theme, shared panel/floating vocabulary with TLIK/RSIK. */
+.panel,.objectSave{background-color:rgba(0,0,0,.88);border-color:rgba(255,255,255,.18);color:#ededed;}
+.objectActionBar,.pointFloating{background-color:rgba(0,0,0,.86);border-color:rgba(255,255,255,.22);color:#ededed;}
+.header,.footer{background-color:rgba(0,0,0,.28);border-color:rgba(255,255,255,.14);}
+.historyActions,.metrics{border-color:rgba(255,255,255,.14);}
+.button,.point,.segment,.angleToggle,.snapButton{background-color:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);color:#dedede;}
+.button:hover,.point:hover,.segment:hover,.objectAction:hover{background-color:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4);}
+.segments,.heightControl{background-color:rgba(0,0,0,.25);border-color:rgba(255,255,255,.18);}
+.selected,.point.selected,.primary,.objectAction.selected{background-color:rgba(255,255,255,.2);border-color:rgba(255,255,255,.55);color:#fff;}
+.primary:hover{background-color:rgba(255,255,255,.3);}
+.sectionTitle,.quiet,.status,.value small,.hint{color:#bdbdbd;}
+.historyActions .button{opacity:1;background-color:rgba(255,255,255,.22);border-color:rgba(255,255,255,.6);color:#fff;}
+.historyActions .button .icon{opacity:1;filter:brightness(0) invert(1);}
+.historyActions .button:hover{background-color:rgba(255,255,255,.35);border-color:#fff;}
+.historyActions .button:disabled,.historyActions .button:disabled:hover{opacity:1;background-color:rgba(255,255,255,.02);border-color:rgba(255,255,255,.08);color:#666;cursor:default;}
+.historyActions .button:disabled .icon{opacity:.18;}
+.pointFloating .danger,.button.danger{background-color:rgba(142,56,56,.7);border-color:#a65b5b;color:#ffd5d5;}
+
+.styleCard,.railCard,.snapIcon,.zeroHeight,.snapSelect,.snapStepper,.colorEntry,.templatePanel,.templateForm input,.templateSearch{background-color:rgba(0,0,0,.25);border-color:rgba(255,255,255,.2);color:#ddd;}
+.styleCard:hover,.railCard:hover{background-color:rgba(255,255,255,.12);border-color:#aaa;}
+.styleCard.selected,.railCard.selected,.snapIcon.enabled,.surfaceOptions .selected{background-color:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6);color:#fff;}
+.tabs>.tab.selected{border-bottom-color:#eee;color:#fff;}
+.heightInput:focus,.hexInput:focus{background-color:rgba(255,255,255,.08);border-color:#ccc;}
+.button:disabled,.button:disabled:hover{background-color:rgba(255,255,255,.02);border-color:rgba(255,255,255,.08);color:#777;}
+.historyActions .button:disabled .icon{opacity:.18;}
+.widthHandle,.widthHandle span{background-color:rgba(0,0,0,.86);color:#eee;border-color:#aaa;}
+.widthHandle.dragging{background-color:rgba(60,60,60,.9);border-color:#fff;}
+
+/* Waypoints are rows, not a grid of individual cards. */
+.points{display:flex;flex-direction:column;flex-wrap:nowrap;max-height:168rem;margin-top:14rem;border-top:1rem solid #ffffff16;border-bottom:1rem solid #ffffff16;}
+.points>.point,.points>.point:first-child{flex:0 0 auto;width:100%;min-height:36rem;margin:0;padding:9rem 10rem;border:0;border-left:2rem solid transparent;border-radius:0;background-color:transparent;color:#bdbdbd;}
+.points>.point+.point{border-top:1rem solid #ffffff08;}
+.points>.point:hover{background-color:#ffffff0c;color:#fff;}
+.points>.point.selected{background-color:#ffffff1c;border-left-color:#ddd;color:#fff;}
+.points>.point .icon{margin-right:10rem;opacity:.75;}.points>.point.selected .icon{opacity:1;}
+.styleCard img,.railCard img{object-fit:contain;}.styleCard.selected,.railCard.selected{border-width:1rem;}
+
+/* Blur the game scene once per panel, never individual controls. */
+.panel,.objectSave{background-color:rgba(0,0,0,.92);backdrop-filter:blur(6px);}
+.objectActionBar,.pointFloating{background-color:rgba(0,0,0,.92);}
+
+.historyActions{align-items:center;}.historyActions .templateAccess{margin-right:auto;background-color:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);font-size:12rem;padding:5rem 9rem;min-height:32rem;}
+.historyActions .templateAccess.selected{background-color:rgba(255,255,255,.2);border-color:#aaa;}
+.marker.active,.marker.active:hover,.marker.active.hovered{width:35rem;height:35rem;margin-left:-18rem;margin-top:-18rem;border:3rem solid #fff;background-color:#097c99;box-shadow:0 0 0 4rem rgba(0,0,0,.8),0 0 0 7rem rgba(92,225,255,.8);z-index:3;}
+.marker.active>span{font-size:19rem;font-weight:700;}.marker.active .icon{width:23rem;height:23rem;}
+.marker.active>.markerLabel{top:40rem;}
+
+.panel{background-color:rgba(0,0,0,.72);}.header{background-color:rgba(0,0,0,.65);cursor:move;user-select:none;}
+.body>.templatePanel{border:0;background-color:transparent;border-radius:0;padding:8rem 0;margin:0;}
+.historyActions .disabledAction,.historyActions .disabledAction:hover{background-color:transparent;border-color:transparent;box-shadow:none;cursor:default;}
+.historyActions .disabledAction .icon{opacity:.4;}
+
+/* Native Gameface scrollbar instead of invisible browser overflow. */
+.points{overflow:hidden;display:flex;flex-direction:column;--scrollbarSize:6rem;--scrollbarMarginVertical:4rem;--contentPaddingHorizontal:0;}
+.pointList{display:flex;flex-direction:column;width:100%;padding-right:10rem;}
+.pointList>.point,.pointList>.point:first-child{flex:0 0 auto;width:100%;min-height:38rem;margin:0;padding:9rem 10rem;border:0;border-left:2rem solid transparent;border-radius:0;background-color:transparent;color:#bdbdbd;}
+.pointList>.point+.point{border-top:1rem solid #ffffff08;}.pointList>.point:hover{background-color:#ffffff0c;color:#fff;}
+.pointList>.point.selected{background-color:#ffffff1c;border-left-color:#ddd;color:#fff;}.pointList>.point .icon{margin-right:10rem;}
+.body{padding-bottom:18rem;}.status,.connection{margin-bottom:8rem;}
+.segments>.segment+.segment{margin-left:5rem;}.segments>.segment{min-width:0;padding-left:4rem;padding-right:4rem;}
+
+.surfaceOptions>.button+.button,.pointActions>.button+.button,.actions>.button+.button,.routeActions>.button+.button{margin-left:6rem;}

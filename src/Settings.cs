@@ -10,6 +10,7 @@ namespace StairBuilder {
 [SettingsUIKeyboardAction("Lower",ActionType.Button,usages:new[]{"StairBuilder.Tool"})]
 public sealed class Settings:ModSetting {
  public Settings(IMod mod):base(mod){}
+ [SettingsUIHidden] public string PanelPosition{get;set;}="";
  [SettingsUIKeyboardBinding(BindingKeyboard.Enter,"Confirm")][SettingsUISection("General")]public ProxyBinding ConfirmKey{get;set;}
  [SettingsUIKeyboardBinding(BindingKeyboard.Escape,"Cancel")][SettingsUISection("General")]public ProxyBinding CancelKey{get;set;}
  [SettingsUIKeyboardBinding(BindingKeyboard.PageUp,"Raise")][SettingsUISection("General")]public ProxyBinding RaiseKey{get;set;}

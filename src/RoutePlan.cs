@@ -22,20 +22,25 @@ internal sealed class RoutePlan {
  internal static bool Build(Stair s,out RoutePlan plan,out string error){
   plan=new RoutePlan();error="range";if(s.Points.Count<2||s.Points.Count>32||!WidthPolicy.Valid(s.Width))return false;
   var directions=new Vector3[s.Points.Count-1];
+  var junction=new bool[s.Points.Count];
   for(int i=0;i<s.Points.Count;i++){var p=s.Point(i);if(!Layout.Finite(p.x)||!Layout.Finite(p.y)||!Layout.Finite(p.z))return false;}
-  for(int i=0;i<directions.Length;i++){var v=s.Point(i+1)-s.Point(i);v.y=0;if(v.magnitude<.6f||v.magnitude>100)return false;directions[i]=v.normalized;}
+  for(int i=0;i<directions.Length;i++){var v=s.Point(i+1)-s.Point(i);v.y=0;if(v.magnitude<.6f-.00001f||v.magnitude>100)return false;directions[i]=v.normalized;}
   for(int i=1;i<s.Points.Count-1;i++){
    var before=directions[i-1];var after=directions[i];float dot=Vector3.Dot(before,after);
    if(dot<-.5f){error="turn";return false;}
+   // A short straight flat extension needs no full-width turning platform.
+   bool ShortFlat(int a,int b){var d=s.Point(b)-s.Point(a);return Mathf.Abs(d.y)<.001f&&new Vector2(d.x,d.z).magnitude<s.Width+.6f;}
+   if(dot>.9999f&&(ShortFlat(i-1,i)||ShortFlat(i,i+1)))continue;
+   junction[i]=true;
    float extent=s.Width*(Mathf.Abs(dot)+Mathf.Abs(Vector3.Dot(Vector3.Cross(Vector3.up,before),after)));
    plan.Pads.Add(new Pad{SupportId=i,Center=s.Point(i),Forward=before,ConnectionDistance=s.Width*.5f,Width=Mathf.Max(s.Width,extent),Length=Mathf.Max(s.Width,extent),Openings=new[]{-before,after}});
   }
   for(int segment=0;segment<directions.Length;segment++){
    var a=s.Point(segment);var b=s.Point(segment+1);var direction=directions[segment];
-   if(segment>0)a+=direction*(s.Width*.5f);
-   if(segment<directions.Length-1)b-=direction*(s.Width*.5f);
+   if(junction[segment])a+=direction*(s.Width*.5f);
+   if(junction[segment+1])b-=direction*(s.Width*.5f);
    float length=Vector3.Dot(b-a,direction),height=Mathf.Abs(b.y-a.y);
-   if(length<.6f){error="landingSpace";return false;}
+   if(length<.6f-.00001f){error="landingSpace";return false;}
    if(height<.001f){plan.Pads.Add(new Pad{SupportId=100+segment,Center=(a+b)*.5f,Forward=direction,ConnectionDistance=length*.5f,Width=s.Width,Length=length,Openings=new[]{-direction,direction}});continue;}
    if(s.Ramp){
     int flights=s.AutoLandings?Math.Max(1,Mathf.CeilToInt(length/9f)):1;
