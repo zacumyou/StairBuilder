@@ -33,15 +33,15 @@ internal sealed class SurfaceColor:IDisposable {
  int deck=-1,rail=-1;
  internal SurfaceColor(Pool shared){pool=shared;}
  internal static bool FootbridgeSteel(Material m)=>m.name.StartsWith("CSKRStairFootbridgeBeam Stair",StringComparison.Ordinal)||m.name.StartsWith("CSKRStairFootbridgeColumn Stair",StringComparison.Ordinal);
- static bool FixedConcrete(Material m)=>m.name.StartsWith("CSKRStairFootbridgeStep",StringComparison.Ordinal)||m.name.StartsWith("CSKRStairFootbridgeSlab",StringComparison.Ordinal);
- static Color Tint(Material original,int rgb){var c=new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f).linear;var a=original.GetColor(baseColor);if(FootbridgeSteel(original))return new Color(c.r,c.g,c.b,a.a);return new Color(c.r*a.r,c.g*a.g,c.b*a.b,a.a);}
+ internal static bool FixedSurface(Material m)=>m.name.StartsWith("CSKRStairRailwayGrip",StringComparison.Ordinal)||m.name.StartsWith("CSKRStairRailwayStep",StringComparison.Ordinal)||m.name.StartsWith("CSKRStairRailwaySlab",StringComparison.Ordinal)||m.name.StartsWith("CSKRStairRailwayWarning",StringComparison.Ordinal)||m.name.StartsWith("CSKRStairFootbridgeStep",StringComparison.Ordinal)||m.name.StartsWith("CSKRStairFootbridgeSlab",StringComparison.Ordinal);
+ internal static Color Tint(Material original,int rgb){var c=new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f).linear;var a=original.GetColor(baseColor);if(FootbridgeSteel(original))return new Color(c.r,c.g,c.b,a.a);return new Color(c.r*a.r,c.g*a.g,c.b*a.b,a.a);}
  internal object State {get{int decks=0,rails=0,unsupported=0;foreach(var t in targets){if(t.Rail)rails++;else decks++;foreach(var m in t.Materials)if(!m.HasProperty(baseColor))unsupported++;}return new{deck,rail,decks,rails,unsupported};}}
  internal void Verify(){
   foreach(var t in targets){var actual=t.Renderer.sharedMaterials;int rgb=t.Rail?rail:deck;
    if(t.Renderer.HasPropertyBlock())throw new InvalidOperationException("Tint must retain SRP batching");
    for(int i=0;i<t.Materials.Length;i++){
     var material=t.Materials[i];if(!material.HasProperty(baseColor))throw new InvalidOperationException("Missing color property: "+material.name);
-    if(rgb<0||FixedConcrete(material)){if(actual[i]!=material)throw new InvalidOperationException("Authored material not restored");continue;}
+    if(rgb<0||FixedSurface(material)){if(actual[i]!=material)throw new InvalidOperationException("Authored material not restored");continue;}
     var expected=Tint(material,rgb);var c=actual[i].GetColor(baseColor);
     if(Mathf.Abs(c.r-expected.r)>1e-5f||Mathf.Abs(c.g-expected.g)>1e-5f||Mathf.Abs(c.b-expected.b)>1e-5f||c.a!=expected.a)throw new InvalidOperationException("Color/alpha mismatch");
    }
@@ -51,7 +51,7 @@ internal sealed class SurfaceColor:IDisposable {
  internal void Set(int deckColor,int railColor){foreach(var target in targets)if(target.Rail?rail!=railColor:deck!=deckColor)Apply(target,target.Rail?railColor:deckColor);deck=deckColor;rail=railColor;}
  void Apply(Target target,int rgb){
   var next=target.Materials;
-  if(rgb>=0){next=new Material[target.Materials.Length];for(int i=0;i<next.Length;i++)next[i]=FixedConcrete(target.Materials[i])?target.Materials[i]:pool.Acquire(target.Materials[i],rgb);}
+  if(rgb>=0){next=new Material[target.Materials.Length];for(int i=0;i<next.Length;i++)next[i]=FixedSurface(target.Materials[i])?target.Materials[i]:pool.Acquire(target.Materials[i],rgb);}
   target.Renderer.sharedMaterials=next;Release(target);target.Current=next;
  }
  void Release(Target target){if(target.Current!=target.Materials)foreach(var material in target.Current)pool.Release(material);}

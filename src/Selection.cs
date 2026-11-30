@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 namespace StairBuilder {
 public partial class StairSystem {
  internal int DetailId;int detailPressed;Vector2 detailPressPosition;bool detailDragged;
- internal Stair DetailStair=>Stairs.Find(s=>s.Id==DetailId);
+ internal Stair DetailStair=>DetailId>0?Stairs.Find(s=>s.Id==DetailId):null;
  void HandleDefaultSelection(){
   var tools=World.GetOrCreateSystemManaged<ToolSystem>();
   if(Open||!(tools.activeTool is DefaultToolSystem)){DetailId=0;detailPressed=0;return;}

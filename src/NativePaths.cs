@@ -46,26 +46,22 @@ internal sealed class NativePaths {
    var start=s.A+Vector3.up*WalkProfile.Clearance;var end=s.B+Vector3.up*WalkProfile.Clearance;
    var seen=new List<Vector3>{start,end};
    var first=s.Point(1)-s.A;first.y=0;var last=s.B-s.Point(s.Points.Count-2);last.y=0;
+   if(s.Points[0].Curved)first=CurveSpan.From(s,0).Direction(0);if(s.Points[s.Points.Count-2].Curved)last=CurveSpan.From(s,s.Points.Count-2).Direction(1);
    s.AccessA=Marker(start,s.OffsetA+WalkProfile.Clearance,Quaternion.LookRotation(first));s.AccessB=Marker(end,s.OffsetB+WalkProfile.Clearance,Quaternion.LookRotation(-last));
    void Access(Vector3 p,Vector3 forward){foreach(var old in seen)if((old-p).sqrMagnitude<.0001f)return;seen.Add(p);var terrain=em.World.GetOrCreateSystemManaged<Game.Simulation.TerrainSystem>().GetHeightData();float elevation=p.y-Game.Simulation.TerrainUtils.SampleHeight(ref terrain,(float3)p);s.ExtraPaths.Add(Marker(p,elevation,Quaternion.LookRotation(forward)));}
-   void Area(Vector3 a,Vector3 b,float width){
+   void Area(Vector3 a,Vector3 b,float width,Vector3[] curveOutline=null){
     var forward=b-a;forward.y=0;forward.Normalize();var right=Vector3.Cross(Vector3.up,forward)*(width*.5f-.30f);
     var entity=em.CreateEntity(em.GetComponentData<AreaData>(walking).m_Archetype);
     if(s.Area==Entity.Null)s.Area=entity;else s.ExtraPaths.Add(entity);
     Set(entity,new PrefabRef(walking));Set(entity,new Game.Areas.Area(Game.Areas.AreaFlags.Complete));
     var nodes=em.GetBuffer<Game.Areas.Node>(entity);nodes.Clear();
-    var outline=new[]{a-right,a+right,b+right,b-right};
+    var outline=curveOutline??new[]{a-right,a+right,b+right,b-right};
     foreach(var p in outline)nodes.Add(new Game.Areas.Node((float3)p,0));
-    Updated(entity);Access(a,forward);Access(b,-forward);
+    Updated(entity);if(!s.HasCurves){Access(a,forward);Access(b,-forward);}
    }
-   var layout=WalkingPlan.Build(plan,s.Width);
-   // Bridge the existing platform's 30cm side inset with walking data only.
-   if(neighbors!=null)foreach(int endpoint in new[]{0,s.Points.Count-1}){
-    bool contact=false;foreach(var other in neighbors)if(BranchPlan.EdgeContact(s,endpoint,other)){contact=true;break;}
-    if(contact){var p=s.Point(endpoint)+Vector3.up*WalkProfile.Clearance;var direction=s.Point(endpoint==0?1:endpoint-1)-s.Point(endpoint);direction.y=0;direction.Normalize();layout.Add(p-direction*.35f,p,s.Width);}
-   }
-   layout.Merge();
-   foreach(var region in layout.Areas)Area(region.A,region.B,region.Width);
+   s.NativeContactMask=BranchPlan.ContactMask(s,neighbors);
+   var layout=WalkingPlan.BuildConnected(plan,s,s.NativeContactMask);
+   foreach(var region in layout.Areas)Area(region.A,region.B,region.Width,region.Outline);
    foreach(var point in layout.Junctions)Access(point,first.normalized);
    if(s.Style==3){
     if(roofLight!=Entity.Null&&em.Exists(roofLight)){
@@ -82,6 +78,7 @@ internal sealed class NativePaths {
       Updated(light);lightPositions.Add(position);
      }
      foreach(var run in plan.Runs)Light(run.A,run.B);
+     foreach(var curve in plan.Curves){int count=Math.Max(1,Math.Min(128,(int)Math.Ceiling(curve.Length/8)));for(int i=0;i<count;i++)Light(curve.SurfaceAt(i/(float)count),curve.SurfaceAt((i+1)/(float)count));}
      foreach(var pad in plan.Pads)Light(pad.Center-pad.Forward*pad.Length*.5f,pad.Center+pad.Forward*pad.Length*.5f);
     }else if(!warnedRoofLight){warnedRoofLight=true;Mod.Log.Warn("RoofLight01 prefab unavailable; tunnel ceiling lights skipped");}
    }
@@ -91,6 +88,14 @@ internal sealed class NativePaths {
   }catch{Delete(s);throw;}
  
  }catch{perf?.Fail();throw;}}
+ }
+ // Only replace the native objects owned by this saved curve; preserve its design and visuals.
+ internal void UpgradeLegacyCurve(Stair s,IEnumerable<Stair> neighbors){
+  if(!s.HasCurves||!Available)return;int areas=Alive(s.Area)?1:0,locations=0;
+  foreach(var e in s.ExtraPaths){if(!Alive(e))continue;if(em.HasComponent<Game.Areas.Area>(e))areas++;if(em.HasComponent<PrefabRef>(e)&&em.GetComponentData<PrefabRef>(e).m_Prefab==access)locations++;}
+  if(areas<=1&&locations==0)return;
+  var replacement=s.Copy();Create(replacement,neighbors);Delete(s);s.TakePathsFrom(replacement);
+  Mod.Log.Info("Consolidated legacy curve walking topology stair="+s.Id+" oldAreas="+areas+" oldInternalLocations="+locations);
  }
  internal string Describe(Stair s)=>"area="+State(s.Area)+", accessA="+State(s.AccessA)+", accessB="+State(s.AccessB);
  string State(Entity e)=>e==Entity.Null?"null":!em.Exists(e)?"gone":em.HasComponent<Deleted>(e)?"deleted":"alive";

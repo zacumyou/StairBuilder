@@ -63,11 +63,6 @@ public partial class StairSystem {
   if(bbTarget==null||bbFilters==null)return false;
   return bbTarget.GetValue(ui).ToString()=="Vanilla"&&bbMode?.GetValue(ui).ToString()=="Single"&&(Convert.ToInt32(bbFilters.GetValue(ui))&32)!=0;
  }
- internal void RemoveStair(int id){
-  var s=Stairs.Find(x=>x.Id==id);if(s==null)return;
-  if(Draft?.Id==id)Cancel();paths.Delete(s);Stairs.Remove(s);missingPaths.Remove(id);
-  if(visuals.TryGetValue(id,out var visual)){visual.Dispose();visuals.Remove(id);}RefreshJunctions(s,null);Mod.Log.Info("Deleted whole stair "+id);
- }
  internal void HandleBulldozer(BulldozeToolSystem tool,Action block,bool nativeBlocked){
   var input=InputManager.instance;var mouse=Mouse.current;var camera=Camera.main;
   bool available=Application.isFocused&&!input.hasInputFieldFocus&&!input.overlayActive&&input.controlOverWorld&&mouse!=null&&camera!=null&&PropsAllowed();

@@ -2,6 +2,7 @@ using Colossal.IO.AssetDatabase;
 using Game.Input;
 using Game.Modding;
 using Game.Settings;
+using Game.UI.Widgets;
 namespace StairBuilder {
 [FileLocation("StairBuilder")]
 [SettingsUIKeyboardAction("Confirm",ActionType.Button,usages:new[]{"StairBuilder.Tool"})]
@@ -25,7 +26,15 @@ public sealed class Settings:ModSetting {
  internal float EffectiveHeightStep=>HeightStep==.5f||HeightStep==.25f?HeightStep:1f;
  [SettingsUIHidden] public float SnapRadius{get;set;}=.75f;
  [SettingsUISection("General")] public bool PerformanceLogging{get;set;}
- public override void SetDefaults(){SnapObjects=SnapNetworks=false;SnapDirections=SnapAlignment=ShowSnapGuides=true;RightAngle=false;SnapRadius=.75f;HeightStep=1f;PerformanceLogging=false;}
+ string language="auto";
+ [SettingsUISection("General")]
+ [SettingsUIDropdown(typeof(Settings),nameof(GetLanguages))]
+ public string Language{
+  get=>language;
+  set{if(language==value)return;language=value;if(ReferenceEquals(Mod.Options,this))Locale.Refresh();}
+ }
+ public DropdownItem<string>[] GetLanguages()=>Locale.Choices();
+ public override void SetDefaults(){Language="auto";SnapObjects=SnapNetworks=false;SnapDirections=SnapAlignment=ShowSnapGuides=true;RightAngle=false;SnapRadius=.75f;HeightStep=1f;PerformanceLogging=false;}
 }
 }
 

@@ -5,13 +5,13 @@ namespace StairBuilder {
 public partial class StairSystem {
  readonly List<int> streamNear=new List<int>(),streamFar=new List<int>();
  readonly Plane[] streamPlanes=new Plane[6];float nextStreamScan,nextCacheTrim;
- IEnumerator<int> streamJob;Visual streamResult,streamOriginal;int streamId,streamRevision;bool streamCoarse;
+ IEnumerator<int> streamJob;Visual streamResult,streamOriginal;int streamId;bool streamCoarse;
  readonly List<int> restoreVisuals=new List<int>();
  int streamPromoted,streamReleased,streamSlices;double streamMaxMs,streamMaxSliceMs;System.Diagnostics.Stopwatch streamTimer;string streamError="";
  internal static bool StreamingEnabled=true;
  static Bounds WorldBounds(Visual v){var b=v.InstanceBounds;return new Bounds(v.Origin+v.Rotation*b.center,b.size);}
  bool NeedsDetail(Visual v,Camera camera,bool retain)=>NeedsDetail(WorldBounds(v),camera,retain);
- static Bounds DesignBounds(Stair stair){var b=new Bounds(stair.A,Vector3.zero);for(int i=1;i<stair.Points.Count;i++)b.Encapsulate(stair.Point(i));b.Expand(stair.Width+2);return b;}
+ static Bounds DesignBounds(Stair stair){var b=new Bounds(stair.A,Vector3.zero);for(int i=1;i<stair.Points.Count;i++)b.Encapsulate(stair.Point(i));for(int i=0;i<stair.Points.Count-1;i++)if(stair.Points[i].Curved){b.Encapsulate(stair.Point(i)+stair.Points[i].HandleOut);b.Encapsulate(stair.Point(i+1)+stair.Points[i].HandleIn);}b.Expand(stair.Width+2);return b;}
  bool NeedsDetail(Bounds b,Camera camera,bool retain){
   float d=Mathf.Sqrt(b.SqrDistance(camera.transform.position));
   if(d<(retain?220:160))return true;
@@ -48,14 +48,14 @@ public partial class StairSystem {
   StartVisualJob(stair,coarse,old);AdvanceVisualJob();
  }
  void StartVisualJob(Stair stair,bool coarse,Visual old){
-  streamRevision=geometryRevision;streamId=stair.Id;streamCoarse=coarse;streamOriginal=old;streamResult=null;streamTimer=System.Diagnostics.Stopwatch.StartNew();
+  streamId=stair.Id;streamCoarse=coarse;streamOriginal=old;streamResult=null;streamTimer=System.Diagnostics.Stopwatch.StartNew();
   // Snapshot design and neighbor list. Only this job owns its unfinished hidden root.
   streamJob=Renderer.BuildSteps(stair.Copy(),new List<Stair>(Stairs),coarse,old,v=>streamResult=v).GetEnumerator();
  }
  void CancelVisualJob(){streamJob?.Dispose();streamJob=null;streamResult?.Dispose();streamResult=null;streamOriginal=null;}
  void AdvanceVisualJob(){
   if(streamJob==null)return;
-  if(streamRevision!=geometryRevision||!Stairs.Exists(x=>x.Id==streamId)||Draft?.Id==streamId||
+  if(!Stairs.Exists(x=>x.Id==streamId)||Draft?.Id==streamId||
      (streamOriginal==null&&visuals.ContainsKey(streamId))||
      (streamOriginal!=null&&(!visuals.TryGetValue(streamId,out var current)||!ReferenceEquals(current,streamOriginal)))){if(streamOriginal==null&&Stairs.Exists(x=>x.Id==streamId)&&!visuals.ContainsKey(streamId))restoreVisuals.Add(streamId);CancelVisualJob();return;}
   var slice=System.Diagnostics.Stopwatch.StartNew();

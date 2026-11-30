@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.63
+
+- Choose two points to lay out a footbridge or switchback stairs along a wall. See the shape as you place it, then choose a finish in Appearance. Your design is kept if you cancel while it is being prepared.
+- Combine straight and curved sections in one staircase and adjust the height along a curve.
+- Build a Railway Footbridge with green steel supports and mesh fencing, or use the mesh fence with another style.
+- Widen, raise, reroute or remove a connected staircase and the adjoining walking paths and railing openings follow the change.
+- Choose from 22 interface language options in the mod settings, including Simplified and Traditional Chinese, Japanese and Brazilian Portuguese.
+
+- 두 지점을 지정해 육교나 건물 외벽을 따라 꺾이는 계단을 만들 수 있습니다. 배치 중에는 형태를 먼저 보고 외형 탭에서 마감을 고를 수 있습니다. 준비 중 취소해도 작업하던 설계가 남습니다.
+- 한 계단에 직선과 곡선을 이어 붙이고, 곡선 구간의 높이도 조절할 수 있습니다.
+- 녹색 철제 지지대와 철망 난간을 갖춘 철도 보도교 스타일을 추가했습니다. 철망 난간은 다른 스타일에도 쓸 수 있습니다.
+- 연결된 계단의 폭·높이·경로를 바꾸거나 삭제하면 옆 계단의 보행로와 난간 통로도 함께 갱신됩니다.
+- 모드 설정에서 중국어 간체·번체, 일본어, 브라질 포르투갈어 등 22가지 언어 표기 중 하나를 선택할 수 있습니다.
+
 ## 0.9.34
 
 - Added a Footbridge style with weathered finishes and adjustable colors.

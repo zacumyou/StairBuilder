@@ -1,12 +1,14 @@
 # Stair Builder
 
-Version **0.9.34**. A Cities: Skylines II code mod for customizable stairs and ramps.
+Version **0.9.63**. A Cities: Skylines II code mod for customizable stairs and ramps.
 
 - [Download on Paradox Mods](https://mods.paradoxplaza.com/mods/166123/Windows)
 - [English guide](docs/description.en.md)
 - [한국어 사용법](docs/description.ko.md)
 - [Required asset pack](https://mods.paradoxplaza.com/mods/166122/Windows)
 - [Questions and bug reports](https://forum.paradoxplaza.com/forum/threads/mod-stair-builder-custom-stairs-and-ramps-discussion-feedback.1948247/)
+
+[Supported languages and translation files](TRANSLATING.md)
 
 ## Build
 

@@ -52,8 +52,22 @@ internal static class StairGuide {
   bool valid=RoutePlan.Build(stair,out var plan,out _);
   var color=!valid?new Color(1f,.22f,.16f,.85f):new Color(.2f,.85f,.95f,.75f);
   if(valid&&overrideColor.HasValue)color=overrideColor.Value;
-  if(valid){foreach(var run in plan.Runs)Segment(overlay,run.A,run.B,stair.Width,color);foreach(var pad in plan.Pads)Segment(overlay,pad.Center-pad.Forward*(pad.Length*.5f),pad.Center+pad.Forward*(pad.Length*.5f),pad.Width,color);}
+  if(valid){foreach(var c in plan.Curves)Curve(overlay,c,stair.Width,color);foreach(var run in plan.Runs)Segment(overlay,run.A,run.B,stair.Width,color);foreach(var pad in plan.Pads)Segment(overlay,pad.Center-pad.Forward*(pad.Length*.5f),pad.Center+pad.Forward*(pad.Length*.5f),pad.Width,color);}
   else for(int i=1;i<stair.Points.Count;i++)Segment(overlay,stair.Point(i-1),stair.Point(i),stair.Width,color);
+ }
+ sealed class CurveOutline {internal Vector3[] Left,Right;}
+ static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CurveSpan,CurveOutline> outlines=new System.Runtime.CompilerServices.ConditionalWeakTable<CurveSpan,CurveOutline>();
+ static void Curve(OverlayRenderSystem overlay,CurveSpan curve,float width,Color color){
+  using(PerformanceLog.Begin("guide.curve")){
+   var outline=outlines.GetValue(curve,c=>{int n=Mathf.Clamp(Mathf.CeilToInt(c.HorizontalLength/1.5f),8,48);var o=new CurveOutline{Left=new Vector3[n+1],Right=new Vector3[n+1]};for(int i=0;i<=n;i++){float t=i/(float)n;var p=c.SurfaceAt(t)+Vector3.up*.035f;var side=Vector3.Cross(Vector3.up,c.FlatDirection(t))*(width*.5f);o.Left[i]=p-side;o.Right[i]=p+side;}return o;});
+   var buffer=overlay.GetBuffer(out var dependency);dependency.Complete();
+   void Line(Vector3 a,Vector3 b,float thickness){if(new Vector2(b.x-a.x,b.z-a.z).sqrMagnitude>1e-6f)buffer.DrawLine(color,new Line3.Segment(a,b),thickness,true);}
+   int last=outline.Left.Length-1;
+   for(int i=0;i<last;i++){Line(outline.Left[i],outline.Left[i+1],.045f);Line(outline.Right[i],outline.Right[i+1],.045f);if(i%4==0)Line(outline.Left[i],outline.Right[i],.018f);}
+   Line(outline.Left[0],outline.Right[0],.055f);Line(outline.Left[last],outline.Right[last],.055f);
+   buffer.DrawCircle(color,(outline.Left[0]+outline.Right[0])*.5f,.16f);buffer.DrawCircle(color,(outline.Left[last]+outline.Right[last])*.5f,.16f);
+   overlay.AddBufferWriter(default);
+  }
  }
  static void Segment(OverlayRenderSystem overlay,Vector3 startPoint,Vector3 endPoint,float width,Color color){
   var a=startPoint+Vector3.up*.035f;var b=endPoint+Vector3.up*.035f;

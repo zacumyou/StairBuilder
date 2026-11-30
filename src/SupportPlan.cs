@@ -8,6 +8,7 @@ internal static class SupportPlan {
  internal const int ManualKey=1900000;
  internal static bool ValidAnchor(Stair s,float v)=>Layout.Finite(v)&&v>=0&&v<s.Points.Count-1;
  internal static bool RemovedWithLastPoint(int key,int lastPoint){
+  if(key>=1500000&&key<1900000)return (key-1500000)/1000==lastPoint-1;
   if(key>=1000000)return ((key-1000000)/1000)/16==lastPoint-1;
   int pad=key/1000;
   if(pad<100)return pad>=lastPoint-1;
@@ -35,15 +36,16 @@ internal static class SupportPlan {
   foreach(var pad in route.Pads){
    float along=Mathf.Clamp(Vector3.Dot(target-pad.Center,pad.Forward),-pad.Length*.5f,pad.Length*.5f);
    var p=pad.Center+pad.Forward*along;float score=(p-target).sqrMagnitude;
-   if(score<best){best=score;surface=p;forward=pad.Forward;depth=stair.Style>=4?(stair.Style==6?.515f:.32f)+.015f:(stair.Ramp?.32f+(stair.Style==1||stair.Style==3?.18f:0):PadThickness(route,pad,stair.Style))-.012f;}
+   if(score<best){best=score;surface=p;forward=pad.Forward;depth=stair.Style>=4?(stair.Style>=6?.515f:.32f)+.015f:(stair.Ramp?.32f+(stair.Style==1||stair.Style==3?.18f:0):PadThickness(route,pad,stair.Style))-.012f;}
   }
   foreach(var run in route.Runs){
    var delta=run.B-run.A;float t=Mathf.Clamp01(Vector3.Dot(target-run.A,delta)/delta.sqrMagnitude);var p=run.A+delta*t;float score=(p-target).sqrMagnitude;
    if(score<best){best=score;surface=p;forward=delta;
     float cosine=new Vector2(delta.x,delta.z).magnitude/delta.magnitude;
-    depth=stair.Style>=4?(stair.Style==6?.515f:.32f)/cosine+.015f:run.Ramp?(.32f+(stair.Style==1||stair.Style==3?.18f:0))*cosine-.012f:(.15f+(stair.Style==1||stair.Style==3?.18f:0))*run.Rise/.17f-.015f;
+    depth=stair.Style>=4?(stair.Style>=6?.515f:.32f)/cosine+.015f:run.Ramp?(.32f+(stair.Style==1||stair.Style==3?.18f:0))*cosine-.012f:(.15f+(stair.Style==1||stair.Style==3?.18f:0))*run.Rise/.17f-.015f;
    }
   }
+  foreach(var curve in route.Curves){int count=curve.Samples;for(int i=0;i<=count;i++){float t=i/(float)count;var p=curve.SurfaceAt(t);float score=(p-target).sqrMagnitude;if(score<best){best=score;surface=p;forward=curve.Direction(t);depth=stair.Style>=4?(stair.Style>=6?.515f:.32f)+.015f:.32f+(stair.Style==1||stair.Style==3?.18f:0);}}}
   if(!Layout.Finite(best)||forward.sqrMagnitude<.0001f)return false;
   var top=surface-Vector3.up*depth;float ground=terrain(top);
   foreach(float x in new[]{-.36f,.36f})foreach(float z in new[]{-.4f,.4f})ground=Mathf.Min(ground,terrain(top+new Vector3(x,0,z)));
@@ -54,7 +56,7 @@ internal static class SupportPlan {
  internal static List<Pier> Build(RoutePlan route,float width,Func<Vector3,float> terrain,ISet<int> hidden=null,bool steel=false,int style=0,bool rampDeck=false,Stair stair=null){
   var result=new List<Pier>();
   float extra=style==1||style==3?.18f:0;
-  float beamDepth=style==6?.515f:.32f;
+  float beamDepth=style>=6?.515f:.32f;
   bool ramp=rampDeck;
   float spacing=steel?4f:MaxSpacing;float minimumSpacing=steel?1.2f:Mathf.Max(2.5f,width*.85f);
   void Add(int key,Vector3 top,Vector3 forward,float bearingWidth,bool landing=false){
@@ -101,12 +103,13 @@ internal static class SupportPlan {
      delta,width*.8f);
    }
   }
+  foreach(var curve in route.Curves){int count=Math.Max(1,Math.Min(512,(int)Math.Ceiling(curve.Length/spacing)));for(int i=0;i<count;i++){float t=(i+.5f)/count;Add(1500000+curve.Segment*1000+i,curve.SurfaceAt(t)-Vector3.up*(steel?beamDepth+.015f:.32f+extra),curve.Direction(t),width*.8f);}}
   // Remove after spacing resolution so a deleted pier is not immediately replaced
   // by a candidate that used to be suppressed for being too close.
   if(hidden!=null)result.RemoveAll(p=>hidden.Contains(p.Key));
   if(stair!=null)for(int i=0;i<stair.AddedSupports.Count;i++){
    float anchor=stair.AddedSupports[i];if(!ValidAnchor(stair,anchor))continue;
-   int segment=(int)anchor;var target=Vector3.Lerp(stair.Point(segment),stair.Point(segment+1),anchor-segment);
+   int segment=(int)anchor;var target=stair.Points[segment].Curved?CurveSpan.From(stair,segment).At(anchor-segment):Vector3.Lerp(stair.Point(segment),stair.Point(segment+1),anchor-segment);
    if(TryManual(route,stair,target,terrain,out var pier)){
     bool near=false;foreach(var old in result){var d=old.Top-pier.Top;if(new Vector2(d.x,d.z).sqrMagnitude<.81f){near=true;break;}}
     if(!near){pier.Key=ManualKey+i;result.Add(pier);}

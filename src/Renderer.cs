@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Game.Prefabs;
@@ -11,6 +12,8 @@ internal sealed class ImportedAssetException:Exception {
  internal ImportedAssetException(Exception cause):base("Imported stair assets could not be loaded: "+cause.Message,cause){}
 }
 internal sealed class Visual:IDisposable {
+ internal readonly List<NativeStyledCurve> Curves=new List<NativeStyledCurve>();
+ internal bool NativeReady=>Curves.TrueForAll(c=>c.Ready&&c.Error==null);
  internal SurfaceColor Colors;
  internal int RendererCount;
  internal bool Coarse;internal float DetailUntil;
@@ -33,7 +36,7 @@ internal sealed class Visual:IDisposable {
   var r=new Ray(origin,direction);if(!InstanceBounds.IntersectRay(r))return false;
   foreach(var chunk in PickChunks){
    if(chunk.SurfaceOnly&&!surface)continue;
-   if(!chunk.Bounds.IntersectRay(r))continue;
+   if(!chunk.Bounds.IntersectRay(r,out float entry)||(!chunk.Bounds.Contains(origin)&&entry>distance))continue;
    var o=chunk.Inverse.MultiplyPoint3x4(origin);var d=chunk.Inverse.MultiplyVector(direction);
    var v=chunk.Geometry.Vertices;var t=chunk.Geometry.Indices;
    for(int i=0;i<t.Length;i+=3){
@@ -48,14 +51,19 @@ internal sealed class Visual:IDisposable {
   return !float.IsInfinity(distance);
  }
  public void Dispose(){
- using(var perf=PerformanceLog.Begin("visual.dispose",0,false)){try{InstanceRenderer.Remove(this);foreach(var lease in Leases)lease.Users--;Leases.Clear();if(Root!=null){Root.SetActive(false);UnityEngine.Object.Destroy(Root);}foreach(var m in Meshes)UnityEngine.Object.Destroy(m);Colors?.Dispose();PickChunks.Clear();
+ using(var perf=PerformanceLog.Begin("visual.dispose",0,false)){try{foreach(var c in Curves)c.Dispose();Curves.Clear();InstanceRenderer.Remove(this);foreach(var lease in Leases)lease.Users--;Leases.Clear();if(Root!=null){Root.SetActive(false);UnityEngine.Object.Destroy(Root);}foreach(var m in Meshes)UnityEngine.Object.Destroy(m);Colors?.Dispose();PickChunks.Clear();
  }catch{perf?.Fail();throw;}}
  }
 }
-internal sealed class StairRenderer:IDisposable {
+internal sealed partial class StairRenderer:IDisposable {
  // Native AreaDecalShader substitutes Terrain(1) for a zero receiver mask.
  // Receive object decals (Buildings/Other), excluding Terrain-only area surfaces.
  internal const uint SurfaceReceiverMask=4u|32u;
+ readonly Dictionary<Material,Colossal.IO.AssetDatabase.SurfaceAsset> nativeSurfaces=new Dictionary<Material,Colossal.IO.AssetDatabase.SurfaceAsset>();
+ readonly NativeCurveLibrary curveLibrary;
+ internal void PrepareCurves()=>curveLibrary.Prepare();
+ internal void TickCurves()=>curveLibrary.Tick();
+ internal void BeforeSerializeCurves()=>curveLibrary.BeforeSerialize();
  readonly SharedGeometry shared=new SharedGeometry();
  readonly SurfaceColor.Pool colors=new SurfaceColor.Pool();
  internal object CacheStats=>new{shared.Hits,shared.Misses,shared.Inventory,colors=colors.State,loadedModules=modules.Count,repeatTextures=tiledTextures.Count};
@@ -67,6 +75,7 @@ internal sealed class StairRenderer:IDisposable {
  readonly Game.Simulation.TerrainSystem terrainSystem;
  internal StairRenderer(PrefabSystem prefabs,EntityManager em){
  using(var perf=PerformanceLog.Begin("assets.load",0,false)){try{
+  curveLibrary=new NativeCurveLibrary(this,prefabs,em);
   terrainSystem=em.World.GetOrCreateSystemManaged<Game.Simulation.TerrainSystem>();
   try{
    using(var query=em.CreateEntityQuery(ComponentType.ReadOnly<PrefabData>()))
@@ -112,8 +121,9 @@ internal sealed class StairRenderer:IDisposable {
      var material=new Material(sourceMaterial){name=name+" Stair LOD"+lod,hideFlags=HideFlags.HideAndDontSave};
      if(SurfaceColor.FootbridgeSteel(material)&&material.HasProperty("_BaseColor"))
       material.SetColor("_BaseColor",new Color(0.33679392f,0.46299281f,0.52035070f,1));
+     nativeSurfaces[material]=render.surfaceAssets.ElementAt(surface);
      material.enableInstancing=false;materials.Add(name+":"+lod+":"+surface,material);surfaces[surface]=material;
-     if(name.Contains("Step")||name.Contains("Slab")||name.EndsWith("Rail")||name.EndsWith("Beam")||name.EndsWith("Column")||name.EndsWith("Brace")||name.StartsWith("CSKRStairGlassRoof"))foreach(var property in material.GetTexturePropertyNames()){
+     if(name.Contains("Step")||name.Contains("Slab")||name.EndsWith("Rail")||name=="CSKRStairRailwayGrip"||name.EndsWith("Beam")||name.EndsWith("Column")||name.EndsWith("Brace")||name.StartsWith("CSKRStairGlassRoof"))foreach(var property in material.GetTexturePropertyNames()){
       var texture=material.GetTexture(property);if(!(texture is Texture2D)||texture.wrapMode==TextureWrapMode.Repeat)continue;
       if(!tiledTextures.TryGetValue(texture,out var tiled)){
        var source=(Texture2D)texture;
@@ -126,14 +136,12 @@ internal sealed class StairRenderer:IDisposable {
         Graphics.CopyTexture(source,copy);
        }catch{UnityEngine.Object.Destroy(copy);throw;}
        tiled=copy;tiledTextures.Add(texture,tiled);
-       Mod.Log.Info("Stair GPU texture copy "+property+" "+source.width+"x"+source.height+" format="+source.graphicsFormat+" mips="+source.mipmapCount+" readable="+source.isReadable);
       }
       material.SetTexture(property,tiled);
      }
      material.DisableKeyword("ENABLE_VT");material.DisableKeyword("_GPU_ANIMATION_PROCEDURAL");material.DisableKeyword("_GPU_ANIMATION_SHAPE");
      // Opt only this material copy out of projected terrain/surface decals.
      material.SetFloat("colossal_DecalLayerMask",Unity.Mathematics.math.asfloat(SurfaceReceiverMask));
-     if(name=="CSKRStairStep2m")Mod.Log.Info("Stair native receiver LOD"+lod+" mask="+Unity.Mathematics.math.asuint(material.GetFloat("colossal_DecalLayerMask")));
      if(material.HasProperty("_SupportDecals"))material.SetFloat("_SupportDecals",1);
      material.DisableKeyword("_DISABLE_DECALS");
      // Keep the imported queue: live0.2.4 logs confirmed it already uses2225.
@@ -157,18 +165,19 @@ internal sealed class StairRenderer:IDisposable {
  internal Visual Build(Stair stair,IEnumerable<Stair> neighbors=null,bool coarse=false,Visual picking=null){
   using(var perf=PerformanceLog.Begin("visual.build",stair.Id,false)){try{Visual result=null;foreach(var step in BuildSteps(stair,neighbors,coarse,picking,v=>result=v)){}return result;}catch{perf?.Fail();throw;}}
  }
- internal IEnumerable<int> BuildSteps(Stair stair,IEnumerable<Stair> neighbors,bool coarse,Visual picking,Action<Visual> completed){
+ internal IEnumerable<int> BuildSteps(Stair stair,IEnumerable<Stair> neighbors,bool coarse,Visual picking,Action<Visual> completed,Action<int,List<MeshBatch.Part>> capture=null){
   if(picking!=null&&(picking.Rotation!=Quaternion.identity||picking.Origin!=stair.A))picking=null;
-  RoutePlan plan;using(PerformanceLog.Begin("plan.route",stair.Id))if(!RoutePlan.Build(stair,out plan,out _))throw new ArgumentException("Invalid stair");
+  RoutePlan plan;using(PerformanceLog.Begin("plan.route",stair.Id))if(stair.RenderPlan!=null)plan=stair.RenderPlan;else if(!RoutePlan.Build(stair,out plan,out _))throw new ArgumentException("Invalid stair");
   var result=new Visual{Coarse=coarse,DetailUntil=Time.unscaledTime+8,Colors=new SurfaceColor(colors),Cache=shared,Origin=stair.A,Rotation=Quaternion.identity,Root=new GameObject("Stair Builder "+stair.Id)};
   result.Colors.Set(stair.DeckColor,stair.RailColor);
   result.Root.SetActive(false);result.Root.transform.SetPositionAndRotation(result.Origin,result.Rotation);
   bool transferred=false;try{
    int railKind=stair.EffectiveRailing;bool tunnel=stair.Style==3;bool glassStyle=railKind==2||railKind==6;
-   RailingPlan railing;using(PerformanceLog.Begin("plan.railing",stair.Id))railing=RailingPlan.Build(plan,stair.Width,glassStyle||tunnel||railKind==4||railKind==5).OpenJunctions(BranchPlan.JunctionPads(stair,neighbors));
+   var junctionPads=BranchPlan.JunctionPads(stair,neighbors);
+   RailingPlan railing;using(PerformanceLog.Begin("plan.railing",stair.Id))railing=RailingPlan.Build(plan,stair.Width,glassStyle||tunnel||railKind==4||railKind==5||railKind==9,railKind==9?MeshFencePlan.PostSpacing:1.2f).OpenJunctions(junctionPads);
    var heightData=terrainSystem.GetHeightData();
-   List<SupportPlan.Pier> supports;using(PerformanceLog.Begin("plan.supports",stair.Id))supports=SupportPlan.Build(plan,stair.Width,p=>Game.Simulation.TerrainUtils.SampleHeight(ref heightData,(Unity.Mathematics.float3)p),stair.SuppressedSupports,stair.Style>=4,stair.Style,stair.Ramp,stair);
-   if(stair.Solid)supports.Clear();
+   List<SupportPlan.Pier> supports;using(PerformanceLog.Begin("plan.supports",stair.Id))supports=stair.Solid||capture!=null?new List<SupportPlan.Pier>():SupportPlan.Build(plan,stair.Width,p=>Game.Simulation.TerrainUtils.SampleHeight(ref heightData,(Unity.Mathematics.float3)p),stair.SuppressedSupports,stair.Style>=4,stair.Style,stair.Ramp,stair);
+
    result.Supports=supports;result.SupportRoute=plan;
    if(picking!=null){result.PickChunks.AddRange(picking.PickChunks);result.PickVertexCount=picking.PickVertexCount;result.InstanceBounds=picking.InstanceBounds;}
    var scaledMeshes=new Dictionary<string,Mesh>();
@@ -176,13 +185,13 @@ internal sealed class StairRenderer:IDisposable {
    
    int lodCount=3;
    int moduleWidth=Mathf.Clamp(Mathf.CeilToInt(stair.Width),2,4);float widthScale=(float)stair.Width/moduleWidth;
-   string prefix=stair.Style==6?"CSKRStairFootbridge":stair.Style==5?"CSKRStairWood":stair.Style==4?"CSKRStairSteel":stair.Style==2?"CSKRStairOld":stair.Style==1||stair.Style==3?"CSKRStairModern":"CSKRStair";
+   string prefix=stair.Style==7?"CSKRStairRailway":stair.Style==6?"CSKRStairFootbridge":stair.Style==5?"CSKRStairWood":stair.Style==4?"CSKRStairSteel":stair.Style==2?"CSKRStairOld":stair.Style==1||stair.Style==3?"CSKRStairModern":"CSKRStair";
    var lods=new LOD[coarse?1:lodCount];
    var axis=Quaternion.Euler(0,180,0);
    for(int lod=0;lod<lodCount;lod++){
    if(coarse&&(lod==1||(lod==0&&picking!=null)))continue;
    bool far=lod==2,pickOnly=coarse&&lod==0;
-   var levelRailing=far?RailingPlan.Build(plan,stair.Width,true,4f).OpenJunctions(BranchPlan.JunctionPads(stair,neighbors)):railing;
+   var levelRailing=far&&railKind!=9?RailingPlan.Build(plan,stair.Width,true,4f).OpenJunctions(junctionPads):railing;
  yield return 0;{
     var parts=new List<MeshBatch.Part>();bool railSurface=false;
     void Add(string name,Vector3 p,Quaternion rotation,Vector3 scale,bool step=false,int support=-1,float shear=0,float endCut=0,float curbStart=0,float curbEnd=0){
@@ -193,10 +202,10 @@ internal sealed class StairRenderer:IDisposable {
      int materialOffset=0;p-=result.Origin;
      foreach(var source in pieces){
      // GeometryAsset normals/tangents use game-specific packed formats. Keep them intact.
-     Mesh display=source;int variation=name.StartsWith("CSKRStairOldStep")?Mathf.Abs(Mathf.RoundToInt(p.y/.17f))%7:0;var phase=new Vector2(.137f,0)*variation;
+     Mesh display=source;int variation=(name.StartsWith("CSKRStairOldStep")||name.StartsWith("CSKRStairRailwayStep"))?Mathf.Abs(Mathf.RoundToInt(p.y/.17f))%7:0;var phase=new Vector2(.137f,0)*variation;
      bool oldConcrete=name.StartsWith("CSKRStairOld")&&(name.Contains("Step")||name.Contains("Slab"));
      var uvScale=oldConcrete?scale*(5f/1.2f):scale;
-     if(!far&&!pickOnly&&(name.Contains("Step")||name.Contains("Slab")||name.EndsWith("Rail")||name.EndsWith("Beam")||name.EndsWith("Column")||name.EndsWith("Brace")||name.StartsWith("CSKRStairGlassRoof"))&&((scale-Vector3.one).sqrMagnitude>.000001f||variation>0||oldConcrete)){
+     if(!far&&!pickOnly&&(name.Contains("Step")||name.Contains("Slab")||name.EndsWith("Rail")||name=="CSKRStairRailwayGrip"||name.EndsWith("Beam")||name.EndsWith("Column")||name.EndsWith("Brace")||name.StartsWith("CSKRStairGlassRoof"))&&((scale-Vector3.one).sqrMagnitude>.000001f||variation>0||oldConcrete)){
       string key=name+":"+lod+":"+variation+":"+Array.IndexOf(pieces,source)+":"+scale.x.ToString("R",System.Globalization.CultureInfo.InvariantCulture)+":"+scale.y.ToString("R",System.Globalization.CultureInfo.InvariantCulture)+":"+scale.z.ToString("R",System.Globalization.CultureInfo.InvariantCulture);
       if(!scaledMeshes.TryGetValue(key,out display)){using(PerformanceLog.Begin("mesh.uv",stair.Id))display=shared.Get(result,"uv:"+key,()=>ScaledModuleUV.Create(source,uvScale,phase));scaledMeshes.Add(key,display);}
      }
@@ -234,11 +243,11 @@ internal sealed class StairRenderer:IDisposable {
      }
     }
     }
-    string railPrefix=railKind==8?"CSKRStairFootbridge":railKind==7?"CSKRStairWood":railKind==2?"CSKRStairModern":railKind==3?"CSKRStairOld":railKind==4?"CSKRStairSteel":"CSKRStair";
+    string railPrefix=railKind==9?"CSKRStairRailway":railKind==8?"CSKRStairFootbridge":railKind==7?"CSKRStairWood":railKind==2?"CSKRStairModern":railKind==3?"CSKRStairOld":railKind==4?"CSKRStairSteel":"CSKRStair";
     void Rail(Vector3 a,Vector3 b){if((b-a).sqrMagnitude<.0001f)return;Add(railPrefix+"Rail",a,Quaternion.LookRotation(b-a),new Vector3(1,1,(b-a).magnitude));}
     void Box(string boxPrefix,Vector3 top,Vector3 forward,float width,float length,float depth,int support=-1){
      if(depth<=.005f)return;
-     float sourceDepth=boxPrefix=="CSKRStairModern"?.50f:boxPrefix=="CSKRStairFootbridge"?.25f:.32f,scaleY=depth/sourceDepth;
+     float sourceDepth=boxPrefix=="CSKRStairModern"?.50f:(boxPrefix=="CSKRStairFootbridge"||boxPrefix=="CSKRStairRailway")?.25f:.32f,scaleY=depth/sourceDepth;
      Add(boxPrefix+"Slab"+moduleWidth+"m",top-Vector3.up*(.17f*scaleY),Quaternion.LookRotation(forward),new Vector3(width/moduleWidth,scaleY,length/.3f),true,support);
     }
     void Fill(Vector3 a,Vector3 b,float width){
@@ -270,6 +279,7 @@ internal sealed class StairRenderer:IDisposable {
      for(int i=0;i<n;i++){
       if(i%8==0)yield return 0;
       Add(prefix+"Step"+moduleWidth+"m",At(0,i*h,i*d),rotation,new Vector3(widthScale,h/.17f,d/.3f),true);
+      if(stair.Style==7)Add(prefix+"Grip",At(0,(i+1)*h+.001f,i*d),rotation,new Vector3(stair.Width-.18f,1,d/.3f));
       if(stair.Style==1||stair.Style==3)Add("CSKRStairModernGrip",At(0,(i+1)*h+.002f,i*d),rotation,new Vector3(stair.Width-.2f,1,1));
      }
     }
@@ -278,7 +288,7 @@ internal sealed class StairRenderer:IDisposable {
      var right=Vector3.Cross(Vector3.up,pad.Forward);var rotation=Quaternion.LookRotation(pad.Forward);
      float sourceDepth=stair.Style==1||stair.Style==3?.50f:.32f;
      float verticalScale=stair.Ramp||stair.Style>=4?1:SupportPlan.PadThickness(plan,pad,stair.Style)/sourceDepth;
-     int tiles=stair.Style==5&&!far?Math.Max(1,Mathf.CeilToInt(pad.Length/.3f)):1;for(int k=0;k<tiles;k++)Add(prefix+"Slab"+moduleWidth+"m",pad.Center-pad.Forward*(pad.Length*.5f-k*pad.Length/tiles)-Vector3.up*(.17f*verticalScale+.003f),rotation,new Vector3((pad.Width-(stair.Style==6?.16f:0))/moduleWidth,verticalScale,pad.Length/tiles/.3f),true);
+     int tiles=stair.Style==5&&!far?Math.Max(1,Mathf.CeilToInt(pad.Length/.3f)):1;for(int k=0;k<tiles;k++)Add(prefix+"Slab"+moduleWidth+"m",pad.Center-pad.Forward*(pad.Length*.5f-k*pad.Length/tiles)-Vector3.up*(.17f*verticalScale+.003f),rotation,new Vector3((pad.Width-(stair.Style>=6?.16f:0))/moduleWidth,verticalScale,pad.Length/tiles/.3f),true);
     }
     if(stair.Style>=4){
      void Stringers(Vector3 a,Vector3 b,float width,bool level){
@@ -286,14 +296,19 @@ internal sealed class StairRenderer:IDisposable {
       var flat=delta;flat.y=0;float slope=delta.y/flat.magnitude,cos=flat.magnitude/delta.magnitude;
       foreach(float side in new[]{-1f,1f}){
        var offset=right*(side*(width*.5f-.07f))-Vector3.up*.015f;
-       int sections=stair.Style==6&&!far?Math.Max(1,Mathf.RoundToInt(delta.magnitude)):1;
+       int sections=stair.Style>=6&&!far?Math.Max(1,Mathf.RoundToInt(delta.magnitude)):1;
        float span=delta.magnitude/sections;
        for(int k=0;k<sections;k++)Add(prefix+"Beam",a+offset+delta*((float)k/sections),rotation,new Vector3(1,1,span),true,-1,0,slope/span);
        if(stair.Style==4)foreach(var end in new[]{a,b})Add("CSKRStairSteelEnd",end+offset,Quaternion.LookRotation(right),new Vector3(1,1/cos,1),true);
       }
      }
      foreach(var run in plan.Runs)Stringers(run.A,run.B,stair.Width,run.Ramp);
-     foreach(var pad in plan.Pads)Stringers(pad.Center-pad.Forward*pad.Length*.5f,pad.Center+pad.Forward*pad.Length*.5f,pad.Width,true);
+     foreach(var pad in plan.Pads){
+      Stringers(pad.Center-pad.Forward*pad.Length*.5f,pad.Center+pad.Forward*pad.Length*.5f,pad.Width,true);
+      foreach(var edge in GirderPlan.ClosedEnds(pad,stair.Width)){
+       var delta=edge.B-edge.A;if(delta.sqrMagnitude>.0001f)Add(prefix+"Beam",edge.A-Vector3.up*.015f,Quaternion.LookRotation(delta),new Vector3(1,1,delta.magnitude),true);
+      }
+     }
     }
     railSurface=true;
     if(tunnel)foreach(var p in levelRailing.Posts)Add("CSKRStairGlassTower",p,Quaternion.identity,Vector3.one);
@@ -302,6 +317,22 @@ internal sealed class StairRenderer:IDisposable {
      yield return 0;
      if(railKind==0)continue;
      var delta=bar.B-bar.A;var horizontal=delta;horizontal.y=0;float length=horizontal.magnitude;if(length<.03f)continue;
+     if(railKind==9){
+      // Keep fence posts vertical and use the existing open-junction boundaries.
+      var flatRotation=Quaternion.LookRotation(horizontal);
+      var slopeRotation=Quaternion.LookRotation(delta);
+      Rail(bar.A+Vector3.up*1.10f,bar.B+Vector3.up*1.10f);
+      int postBays=Math.Max(1,Mathf.CeilToInt(delta.magnitude/MeshFencePlan.PostSpacing));
+      for(int bay=0;bay<postBays;bay++)
+       Add(railPrefix+"Panel",Vector3.Lerp(bar.A,bar.B,(float)bay/postBays),flatRotation,new Vector3(1,1,length/postBays),false,-1,-delta.y/postBays);
+      foreach(float height in new[]{.12f,2f})Add(railPrefix+"FrameRail",bar.A+Vector3.up*height,slopeRotation,new Vector3(1,1,delta.magnitude));
+      // Short panels preserve mesh-hole density at every LOD. Shear only the
+      // infill; signs remain rigid, upright and readable from either side.
+      int panels=Math.Max(1,Mathf.CeilToInt(length));
+      for(int k=0;k<panels;k++)Add(railPrefix+"Mesh",Vector3.Lerp(bar.A,bar.B,(float)k/panels),flatRotation,new Vector3(1,1,length/panels),false,-1,-delta.y/panels);
+      foreach(var p in MeshFencePlan.Signs(bar.A,bar.B))Add(railPrefix+"Warning",p,flatRotation,Vector3.one);
+      continue;
+     }
      if(railKind==8){
       var up=Vector3.up;
       var capRotation=Quaternion.LookRotation(delta);
@@ -342,17 +373,21 @@ internal sealed class StairRenderer:IDisposable {
     railSurface=false;
     foreach(var pier in supports){
      yield return 0;
-     if(stair.Style==6){
+     if(stair.Style>=6){
       var forward=pier.Forward;forward.y=0;forward.Normalize();
       Add(prefix+"Column",pier.Top,Quaternion.LookRotation(forward),new Vector3(stair.Width/.72f,.16f,1),true,pier.Key);
       var right=Vector3.Cross(Vector3.up,forward);
       // Two inclined steel struts carry the thin bearing onto the vertical shaft.
       float reach=stair.Width*.5f-.12f;
+      if(stair.Style==7&&reach>.43f&&pier.Top.y-.84f>pier.Bottom+.02f)
+       Add(prefix+"Joint",pier.Top-Vector3.up*.60f,Quaternion.LookRotation(forward),new Vector3(.84f,.24f,.90f),true,pier.Key);
       if(reach>.43f)foreach(float side in new[]{-1f,1f}){
        var upper=pier.Top+right*(side*reach)-Vector3.up*.15f;
        var lower=pier.Top+right*(side*.29f)-Vector3.up*.72f;
        if(lower.y>pier.Bottom+.1f){var delta=lower-upper;var braceRotation=Quaternion.LookRotation(forward,-delta.normalized);
-        Add(prefix+"Column",upper,braceRotation,new Vector3(.18f/.72f,delta.magnitude,.45f/.8f),true,pier.Key);}
+        Add(prefix+"Column",upper,braceRotation,new Vector3(.18f/.72f,delta.magnitude,.45f/.8f),true,pier.Key);
+        if(stair.Style==7)Add(prefix+"Joint",pier.Top+right*(side*(reach-.10f))-Vector3.up*.12f,Quaternion.LookRotation(forward),new Vector3(.42f,.16f,.56f),true,pier.Key);
+       }
       }
       var top=pier.Top-Vector3.up*.16f;
       if(top.y>pier.Bottom)Add(prefix+"Column",top,Quaternion.LookRotation(forward),new Vector3(1,top.y-pier.Bottom,1),true,pier.Key);
@@ -406,6 +441,7 @@ internal sealed class StairRenderer:IDisposable {
       Add("CSKRStairPierShaft",shaftTop+Vector3.down*(i*pieceHeight),Quaternion.identity,new Vector3(1,pieceHeight,1),true,pier.Key);
     }
     if(pickOnly)continue;
+    if(capture!=null){capture(lod,parts);continue;}
     var renderers=new List<Renderer>();
     if(InstanceRenderer.Mode==2){foreach(var step in MeshBatch.BuildSteps(result,parts,renderers))yield return step;}
     else renderers=InstanceRenderer.Prepare(result,parts,lod);
@@ -414,6 +450,8 @@ internal sealed class StairRenderer:IDisposable {
  }
  }
    // Temporary UV/shear clones are no longer needed once all LOD batches exist.
+   if(capture!=null){completed(result);transferred=true;yield break;}
+   foreach(var curve in plan.Curves)curveLibrary.Attach(result,stair,curve);
    var retained=new HashSet<Mesh>();foreach(var level in result.Instances)foreach(var part in level)retained.Add(part.Mesh);foreach(var level in lods)foreach(var r in level.renderers)retained.Add(r.GetComponent<MeshFilter>().sharedMesh);
    for(int i=result.Meshes.Count-1;i>=0;i--)if(!retained.Contains(result.Meshes[i])){UnityEngine.Object.Destroy(result.Meshes[i]);result.Meshes.RemoveAt(i);}
    shared.Retain(result,retained);
@@ -425,7 +463,7 @@ internal sealed class StairRenderer:IDisposable {
  internal void TrimCache()=>shared.Trim();
  public void Dispose(){
   // Shared generated geometry/material copies are owned; imported meshes stay borrowed.
-  shared.Dispose();colors.Dispose();InstanceRenderer.Shutdown();foreach(var material in materials.Values)UnityEngine.Object.Destroy(material);
+  curveLibrary?.Dispose();nativeSurfaces.Clear();shared.Dispose();colors.Dispose();InstanceRenderer.Shutdown();foreach(var material in materials.Values)UnityEngine.Object.Destroy(material);
   foreach(var texture in tiledTextures.Values)UnityEngine.Object.Destroy(texture);tiledTextures.Clear();
   foreach(var render in acquired)render.ReleaseMeshes();
   acquired.Clear();modules.Clear();materials.Clear();pickSources.Clear();

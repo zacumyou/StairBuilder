@@ -28,6 +28,7 @@ public partial class StairSystem {
   ClearWidthHover();if(DraggingWidth||Draft==null||!HaveA||!HaveB||MovingPoint>=0||GizmoHeld||Camera.main==null||HoverPoint>=0)return;
   float best=16f*16f;var camera=Camera.main;
   for(int i=1;i<Draft.Points.Count;i++){
+   if(Draft.Points[i-1].Curved)continue;
    var a=Draft.Point(i-1);var b=Draft.Point(i);var forward=b-a;forward.y=0;if(forward.sqrMagnitude<.01f)continue;
    var right=Vector3.Cross(Vector3.up,forward.normalized);
    foreach(float side in new[]{-1f,1f}){

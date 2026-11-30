@@ -1,7 +1,7 @@
 namespace StairBuilder {
 public partial class StairSystem {
  readonly EditHistory editHistory=new EditHistory();Stair historyOwner,pendingAddedPoint;bool restoringHistory;
- bool HistoryReady=>Draft!=null&&HaveA&&HaveB&&MovingPoint<0&&!DraggingWidth&&!GizmoHeld&&!GroupPlacement;
+ bool HistoryReady=>curveHandle<0&&Draft!=null&&HaveA&&HaveB&&MovingPoint<0&&!DraggingWidth&&!GizmoHeld&&!GroupPlacement;
  internal bool CanUndo=>HistoryReady&&historyOwner==Draft&&editHistory.CanUndo;
  internal bool CanRedo=>HistoryReady&&historyOwner==Draft&&editHistory.CanRedo;
  void RecordEdit(){

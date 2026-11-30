@@ -20,6 +20,7 @@ internal static class MeshBatch {
    for(int j=0;j<data.Indices.Length;j++)data.Indices[j]=mesh.GetIndices(j);
    sources.Add(mesh,data);return data;
   }
+  var layouts=new Dictionary<Mesh,string>();
   var groups=new Dictionary<string,List<Part>>();int work=0;
   foreach(var r in input){
    if(++work%32==0)yield return 0;
@@ -34,7 +35,12 @@ internal static class MeshBatch {
    if(planarGlass)key+="plane:"+Vector3.Dot(q*Vector3.right,p).ToString("R",CultureInfo.InvariantCulture)+":";
    foreach(float f in new[]{q.x,q.y,q.z,q.w,s.x,s.y,s.z})key+=f.ToString("R",System.Globalization.CultureInfo.InvariantCulture)+":";
    key+=Mathf.FloorToInt(p.x/32)+":"+Mathf.FloorToInt(p.y/32)+":"+Mathf.FloorToInt(p.z/32);
-   foreach(var a in mesh.GetVertexAttributes())key+="/"+a.attribute+":"+a.format+":"+a.dimension+":"+a.stream;
+   if(!layouts.TryGetValue(mesh,out var layout)){
+    var signature=new StringBuilder();
+    foreach(var a in mesh.GetVertexAttributes())signature.Append('/').Append(a.attribute).Append(':').Append(a.format).Append(':').Append(a.dimension).Append(':').Append(a.stream);
+    layouts.Add(mesh,layout=signature.ToString());
+   }
+   key+=layout;
    if(!groups.TryGetValue(key,out var g)){g=new List<Part>();groups.Add(key,g);}g.Add(r);
   }
   foreach(var g in groups.Values){yield return 0;if(g.Count<2){output.Add(Create(owner,g[0],g[0].Mesh));continue;}

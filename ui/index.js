@@ -1,5 +1,12 @@
+﻿import nativeSnapAll from './icons/snap-native-All.svg';
+import nativeSnapObjectSurface from './icons/snap-native-ObjectSurface.svg';
+import nativeSnapNetSide from './icons/snap-native-NetSide.svg';
+import nativeSnapStraightDirection from './icons/snap-native-StraightDirection.svg';
+import nativeSnapGuideLines from './icons/snap-native-GuideLines.svg';
+import aiSparkles from './icons/ai-sparkles.svg';
 import undoIcon from './icons/undo.svg';
 import redoIcon from './icons/redo.svg';
+import './panel-layout.js';
 import React from 'react';
 import {floatingPosition} from './floating-position';
 import railClassic from './icons/rail-classic.svg';
@@ -13,6 +20,7 @@ import styleOld from './icons/style-old.svg';
 import styleTunnel from './icons/style-tunnel.svg';
 import styleSteel from './icons/style-steel.svg';
 import footbridge from './icons/footbridge.svg';
+import railway from './icons/railway.svg';
 import styleWood from './icons/style-wood.svg';
 import styleAuto from './icons/style-auto.svg';
 import styleNone from './icons/style-none.svg';
@@ -77,20 +85,55 @@ import networkIcon from './icons/network.svg';
 
 const h=(type,props,...children)=>React.createElement(type,props&&props.className?{...props,className:props.className.split(' ').map(x=>styles[x]||x).join(' ')}:props,...children);
 
-const defaults={panelPosition:'',canUndo:false,canRedo:false,supportAction:'',pointAction:'',floatingActions:'',templateLength:0,templateDate:'',templateTest:'',templates:'',canStoreTemplate:false,groupPlacement:false,widthHandle:'',open:false,haveA:false,ready:false,draft:false,canCommit:false,editing:false,width:2,point:0,pointCount:2,selectedOffset:0,moving:-1,count:0,offsetA:0,offsetB:0,status:'select',connection:'',guide:'',dimensions:'',snapDirections:true,snapAlignment:true,showSnapGuides:true,snapRadius:.75,heightStep:1,ramp:false,style:0,rightAngle:false,guideId:0,guideCount:0,hoverPoint:-1,selectedSupport:-1,hiddenSupports:0,canBranch:false,detailId:0,detailWidth:2,snapObjects:false,snapNetworks:false,absoluteHeight:false,worldHeight:0,groundHeight:0,gentle:false,solid:false,railing:-1,deckColor:-1,railColor:-1};
+const defaults={loadingAnchor:'',preparing:false,autoBridge:'',curveEditing:'',curvePrototype:'',panelPosition:'',canUndo:false,canRedo:false,supportAction:'',pointAction:'',floatingActions:'',templateLength:0,templateDate:'',templateTest:'',templates:'',canStoreTemplate:false,groupPlacement:false,widthHandle:'',open:false,haveA:false,ready:false,draft:false,canCommit:false,editing:false,width:2,point:0,pointCount:2,selectedOffset:0,moving:-1,count:0,offsetA:0,offsetB:0,status:'select',connection:'',guide:'',dimensions:'',snapDirections:true,snapAlignment:true,showSnapGuides:true,snapRadius:.75,heightStep:1,ramp:false,style:0,rightAngle:false,guideId:0,guideCount:0,hoverPoint:-1,selectedSupport:-1,hiddenSupports:0,canBranch:false,detailId:0,detailWidth:2,snapObjects:false,snapNetworks:false,absoluteHeight:false,worldHeight:0,groundHeight:0,gentle:false,solid:false,railing:-1,deckColor:-1,railColor:-1};
 
 const bindings=Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,bindValue('StairBuilder',k,v)]));
 
 const send=command=>trigger('StairBuilder','command',command);
 
+const nativeSnapIcons = {
+ snapObjects: nativeSnapObjectSurface, snapNetworks: nativeSnapNetSide,
+ snapDirections: nativeSnapStraightDirection, showSnapGuides: nativeSnapGuideLines
+};
+function snapGlyph(key) {
+ const native = nativeSnapIcons[key];
+ if (native) return h('img', {className:'icon', src:native, alt:''});
+ return glyph(key === 'snapAlignment' ? 'alignment' : 'rightAngle');
+}
+function appearanceChoices(cards) {
+ const rows=[];
+ for(let i=0;i<cards.length;i+=3){
+  const cells=cards.slice(i,i+3);
+  while(cells.length<3)cells.push(h('div',{key:'empty'+cells.length,'aria-hidden':true}));
+  rows.push(h('div',{key:i,className:'choiceRow'},cells));
+ }
+ return h('div',{className:'appearanceChoices'},rows);
+}
+function Loading({t,anchor}){const p=(anchor||'').split(',').map(Number);if(p.length!==2||!p.every(Number.isFinite))return null;return h('div',{className:'worldLoading',style:{left:p[0]+'%',top:p[1]+'%'},role:'status','aria-live':'polite'},h('span',{className:'loadingSweep','aria-hidden':true}),h('span',{className:'loadingText'},t('loading')));}
+function LandingControls({raw,t}){const a=JSON.parse(raw||'{}'),p=a.landing;if(!a.active||!p)return null;
+ return h('div',{className:'landingControls',style:{left:p.x+'%',top:p.y+'%'}},h('button',{className:'button',disabled:p.dragging,title:t('landingShorten'),'aria-label':t('landingShorten'),onClick:()=>send('aiLandingStep:'+p.i+':-1')},glyph('minus')),h('button',{className:'button landingGrip',title:t('landingDrag'),'aria-label':t('landingDrag'),onMouseDown:e=>{if(e.button===0){e.preventDefault();e.stopPropagation();send('aiLandingDrag:'+p.i);}}},glyph('width')),h('button',{className:'button',disabled:p.dragging,title:t('landingExtend'),'aria-label':t('landingExtend'),onClick:()=>send('aiLandingStep:'+p.i+':1')},glyph('plus')));
+}
+function AiEndpoints({raw,t}){const a=JSON.parse(raw||'{}');if(!a.active||!a.picked)return null;return h('div',{className:'markers'},(a.endpoints||[]).map(p=>h('button',{key:p.i,className:'marker'+(a.drag===p.i?' active':''),style:{left:p.x+'%',top:p.y+'%'},title:t('movePointHint'),'aria-label':p.i===0?'A':'B',onMouseDown:e=>{if(e.button===0){e.preventDefault();e.stopPropagation();send('aiDrag:'+p.i);}}},p.i===0?'A':'B')));}
+function AutoBridgeControls({raw,t}){const a=JSON.parse(raw||'{}');if(!a.active)return null;
+ const b=(key,cmd,disabled=false)=>h('button',{className:'button',disabled:disabled||a.busy,onClick:()=>send(cmd)},t(key));
+ return h('div',{className:'aiControls'},h('div',{className:'aiHeading'},glyph('ai'),h('strong',null,t('aiMode'))),
+
+ h('div',{className:'segments'},[false,true].map(w=>h('button',{key:String(w),disabled:a.busy,className:'segment'+(a.wall===w?' selected':''),'aria-pressed':a.wall===w,onClick:()=>send('aiType:'+(w?'wall':'bridge'))},t(w?'aiWall':'aiBridge')))),
+
+ h('div',{className:'segments'},[0,1,-1].map(v=>h('button',{key:v,disabled:a.busy,className:'segment'+(a.preference===v?' selected':''),'aria-pressed':a.preference===v,onClick:()=>send('aiSide:'+v)},t(v===0?'aiAuto':v===1?'aiLeft':'aiRight')))),
+ !a.wall?h('div',{className:'aiHeight'},h('span',null,t('aiClearance')),h('div',{className:'aiStepper'},h('button',{className:'button',disabled:a.busy||a.clearance<=3,title:t('lower'),'aria-label':t('lower'),onClick:()=>send('aiLower')},glyph('minus')),h('span',{dir:'ltr'},a.clearance.toFixed(1)+' m'),h('button',{className:'button',disabled:a.busy||a.clearance>=12,title:t('raise'),'aria-label':t('raise'),onClick:()=>send('aiRaise')},glyph('plus')))):null,
+ !a.busy&&a.error?h('p',{className:'aiError',role:'alert'},t(a.error)):a.nearBuildings?h('p',{className:'aiAdvisory'},t('aiBuildingAdvisory')):null,
+ a.wall&&a.picked?h('div',{className:'aiActions'},b('aiWallLeft','aiWallLeft'),b('aiWallRight','aiWallRight')):null,
+ a.picked?h('div',{className:'aiActions'},a.count>1?b('aiNext','aiNext'):null,b('aiRetry','aiRetry'),a.count>0?b('aiManual','aiManual'):null):null);
+}
 function Menu(){const ready=useValue(bindings.ready),open=useValue(bindings.open);return ready?h(Tooltip,{tooltip:'Stair Builder'},h(FloatingButton,{src:icon,tinted:false,selected:open,onSelect:()=>send('toggle')})):null;}
 
-const icons={undo:undoIcon,redo:redoIcon,saveTemplate:saveTemplateIcon,overwrite:overwriteIcon,zero:zeroIcon,edit:editIcon,rotateLeft:rotateLeftIcon,rotateRight:rotateRightIcon,copy:copyIcon,library:libraryIcon,directions:directionIcon,alignment:alignmentIcon,surface:surfaceIcon,network:networkIcon,guides:guidesIcon,close:closeIcon,plus:plusIcon,minus:minusIcon,check:checkIcon,move:moveIcon,trash:trashIcon,start:startIcon,end:endIcon,stairs:stairsIcon,info:infoIcon,width:widthIcon,height:heightIcon,rightAngle:rightAngleIcon,support:supportIcon};
+const icons={ai:aiSparkles,undo:undoIcon,redo:redoIcon,saveTemplate:saveTemplateIcon,overwrite:overwriteIcon,zero:zeroIcon,edit:editIcon,rotateLeft:rotateLeftIcon,rotateRight:rotateRightIcon,copy:copyIcon,library:libraryIcon,directions:directionIcon,alignment:alignmentIcon,surface:surfaceIcon,network:networkIcon,guides:guidesIcon,close:closeIcon,plus:plusIcon,minus:minusIcon,check:checkIcon,move:moveIcon,trash:trashIcon,start:startIcon,end:endIcon,stairs:stairsIcon,info:infoIcon,width:widthIcon,height:heightIcon,rightAngle:rightAngleIcon,support:supportIcon};
 
 const glyph=name=>h('img',{className:'icon',src:icons[name],alt:'','aria-hidden':true});
 
-const styleIcons=[styleClassic,styleModern,styleOld,styleTunnel,styleSteel,styleWood,footbridge];
-const railIcons={'-1':styleAuto,0:styleNone,1:railClassic,2:railModern,3:railOld,4:railSteel,5:styleCurb,7:railWood,8:footbridge};
+const styleIcons=[styleClassic,styleModern,styleOld,styleTunnel,styleSteel,styleWood,footbridge,railway];
+const railIcons={'-1':styleAuto,0:styleNone,1:railClassic,2:railModern,3:railOld,4:railSteel,5:styleCurb,7:railWood,8:footbridge,9:railway};
 const palette=[0xf3f1e7,0xaab2b6,0x414a52,0xe37852,0xe8bd62,0x78b99b,0x6db8e8,0xb699d1];
 function ColorControl({label,value,command,t}){
  const format=v=>v<0?'':'#'+v.toString(16).padStart(6,'0').toUpperCase();
@@ -107,7 +150,7 @@ function TemplatePanel({s,t,saveOnly=false,onSaved}){
  const [query,setQuery]=React.useState(''),[name,setName]=React.useState(''),[rename,setRename]=React.useState(null),[confirm,setConfirm]=React.useState(null);
  const [pendingSave,setPendingSave]=React.useState(null),[pendingRename,setPendingRename]=React.useState(null);
  let data={items:[],limit:50,failed:false};try{if(s.templates)data=JSON.parse(s.templates);}catch{data.failed=true;}
- const styleName=t(['styleDefault','styleModern','styleOld','styleTunnel','styleSteel','styleWood','styleFootbridge'][s.style]||'styleDefault');
+ const styleName=t(['styleDefault','styleModern','styleOld','styleTunnel','styleSteel','styleWood','styleFootbridge','styleRailway'][s.style]||'styleDefault');
  const baseName=(styleName+'_'+Number(s.width).toFixed(1)+'m_'+t('templateLengthPrefix')+Number(s.templateLength).toFixed(1)+'m_'+s.templateDate).slice(0,40);
  let suggestedName=baseName;for(let n=2;data.items.some(x=>x.name.toLocaleLowerCase()===suggestedName.toLocaleLowerCase());n++){const suffix='_'+n;suggestedName=baseName.slice(0,40-suffix.length)+suffix;}
  const act=(action,id,name)=>send('library:'+JSON.stringify({action,id,name}));
@@ -168,19 +211,43 @@ function useViewport(){
 
 function usePanelPosition(saved,viewport){
  const panel=React.useRef(null),drag=React.useRef(null),latest=React.useRef(null);
+ React.useLayoutEffect(()=>{window.csPanelLayoutV1.add(panel.current);window.csPanelLayoutV1.moved(panel.current);});
  const [position,setPosition]=React.useState(null);
  React.useEffect(()=>{const p=saved.split(',').map(Number);if(!drag.current&&p.length===2&&p.every(Number.isFinite)){latest.current=p;setPosition(p);}},[saved]);
- const limits=()=>{const box=panel.current?.getBoundingClientRect();return [Math.max(0,viewport[0]-(box?.width||304*viewport[2])-16),Math.max(0,viewport[1]-(box?.height||viewport[1]*.8)-16)];};
+ const limits=()=>{const box=panel.current?.getBoundingClientRect();return [Math.max(0,viewport[0]-(box?.width||360*viewport[2])-16),Math.max(0,viewport[1]-(box?.height||viewport[1]*.8)-16)];};
  React.useEffect(()=>{
   const move=e=>{if(!drag.current)return;const [mx,my]=limits(),d=drag.current;const p=[mx?Math.max(0,Math.min(mx,e.clientX-d.x-8))/mx:0,my?Math.max(0,Math.min(my,e.clientY-d.y-8))/my:0];latest.current=p;setPosition(p);};
   const end=()=>{if(!drag.current)return;drag.current=null;if(latest.current)send('panelPosition:'+latest.current.join(','));};
   document.addEventListener('mousemove',move);document.addEventListener('mouseup',end);window.addEventListener('blur',end);
   return ()=>{document.removeEventListener('mousemove',move);document.removeEventListener('mouseup',end);window.removeEventListener('blur',end);};
  },viewport);
- const start=e=>{if(e.button!==0||e.target.closest('button,input'))return;const box=panel.current?.getBoundingClientRect();if(!box)return;e.preventDefault();drag.current={x:e.clientX-box.left,y:e.clientY-box.top};};
- const [mx,my]=limits();return {panel,start,style:position?{left:(8+position[0]*mx)+'px',top:(8+position[1]*my)+'px',right:'auto'}:undefined};
+ const start=e=>{if(e.button!==0||e.target.closest('button,input'))return;const box=panel.current?.getBoundingClientRect();if(!box)return;e.preventDefault();window.csPanelLayoutV1.drag(panel.current);drag.current={x:e.clientX-box.left,y:e.clientY-box.top};};
+ const [mx,my]=position?limits():[0,0];return {panel,start,style:position?{left:(8+position[0]*mx)+'px',top:(8+position[1]*my)+'px',right:'auto'}:undefined};
 }
 
+function CurvePrototypePanel({raw,t,panelPosition}){
+ let data;try{data=JSON.parse(raw);}catch{return null;}
+ const labels=['A','B','H1','H2'];
+ return h(React.Fragment,null,
+  h('div',{className:'markers'},data.points.map(p=>h('button',{key:p.i,className:'marker curveMarker'+(p.i>=2?' curveHandle':'')+(data.drag===p.i?' active':''),style:{left:p.x+'%',top:p.y+'%'},disabled:data.placed!==2,'aria-label':t('curveDrag')+' '+labels[p.i],onMouseDown:e=>{if(e.button===0){e.preventDefault();e.stopPropagation();send('curveDrag:'+p.i);}}},labels[p.i]))),
+  h('div',{className:'panel',dir:t('textDirection')==='rtl'?'rtl':'ltr',ref:panelPosition.panel,style:panelPosition.style},
+   h('div',{className:'header',onMouseDown:panelPosition.start},h('strong',null,t('curveTitle')),h('button',{className:'button',onClick:()=>send('curveExit')},t('cancel'))),
+   h('div',{className:'body'},h('p',null,t(data.state)),data.detail?h('small',null,data.detail):null,h('p',null,t('curveHint')),
+    data.placed===2?h('div',{className:'pointActions'},h('button',{className:'button',onClick:()=>send('curveStraight')},t('curveStraight')),h('button',{className:'button',onClick:()=>send('curveDown')},'-0.5 m'),h('button',{className:'button',onClick:()=>send('curveUp')},'+0.5 m')):null,
+    h('small',null,t('curveSession')))));
+}
+
+function CurveControls({raw,t,handles=false,draft=false,next=false}){
+ let data;try{data=JSON.parse(raw);}catch{return null;}
+ if(next)return h('div',null,h('small',null,t('curveNextSegment')),h('div',{className:'segments'},[false,true].map(value=>h('button',{key:String(value),className:'segment'+(data.nextEnabled===value?' selected':''),onClick:()=>send('curveNext:'+(value?'1':'0'))},t(value?'curveMode':'straightMode')))));
+ if(!handles&&!data.newSegment)return null;
+ if(handles)return h('div',{className:'markers'},data.handles.map(p=>h('button',{key:p.i,className:'marker curveMarker curveHandle',style:{left:p.x+'%',top:p.y+'%'},onMouseDown:e=>{if(e.button===0){e.preventDefault();e.stopPropagation();send('curveHandle:'+p.i);}}},'H'+(p.i+1)+(data.selectedHandle===p.i?' ↕':''))));
+ return h('div',null,h('div',{className:'segments'},[false,true].map(value=>h('button',{key:String(value),className:'segment'+(data.enabled===value?' selected':''),disabled:!data.allowed,'aria-pressed':data.enabled===value,onClick:()=>{if(data.enabled!==value)send('curveToggle');}},t(value?'curveMode':'straightMode')))),
+ draft?h('small',null,t('curveSegment')+' '+data.segment):null,
+ draft&&data.enabled?h('button',{className:'button quiet',onClick:()=>send('curveReset')},t('curveStraight')):null,
+ null);
+}
+function CurveStatus({raw,t}){let data;try{data=JSON.parse(raw);}catch{return null;}return data.error?h('p',{className:'error'},t('curveError')+' '+data.error):data.preparing?h('p',null,t('curvePreparing')):null;}
 function App(){
 
  const s={};for(const k of Object.keys(bindings))s[k]=useValue(bindings[k]);
@@ -199,7 +266,7 @@ function App(){
 
  const button=(label,command,iconName,extra='',disabled=false)=>h('button',{className:'button '+extra,disabled,onClick:()=>send(command),'aria-label':label,title:label},iconName?glyph(iconName):null,label?h('span',null,label):null);
 
- const iconButton=(label,command,name,disabled=false)=>h('button',{className:'button iconButton'+(disabled?' disabledAction':''),disabled,'aria-disabled':disabled,onClick:()=>{if(!disabled)send(command);},'aria-label':label,title:label,style:disabled?{opacity:.22,backgroundColor:'transparent',borderColor:'transparent'}:undefined},glyph(name));
+ const iconButton=(label,command,name,disabled=false)=>h('button',{className:'button iconButton'+(disabled?' disabledAction':''),disabled,'aria-disabled':disabled,onClick:()=>{if(!disabled)send(command);},'aria-label':label,title:label,style:undefined},glyph(name));
 
  const pointButton=value=>{
   const parts=value.split(','),command=parts[2];if(parts.length!==3)return null;
@@ -215,11 +282,11 @@ function App(){
    h(Tooltip,{tooltip:t('storeTemplate')},h('button',{className:'objectAction'+(saveOpen?' selected':''),onClick:()=>{send('uiSound');if(!s.open)send('detailEdit');setLibraryOpen(false);setSaveOpen(!saveOpen);},'aria-label':t('storeTemplate'),'aria-expanded':saveOpen},glyph('saveTemplate'))),
    h(Tooltip,{tooltip:t('moveWhole')},h('button',{className:'objectAction',onClick:()=>{setSaveOpen(false);send(s.open?'moveWhole':'detailMove');},'aria-label':t('moveWhole')},glyph('move')))),
   saveOpen&&s.canStoreTemplate?h('div',{className:'objectSave',onKeyDownCapture:e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();setSaveOpen(false);}}},h('div',{className:'objectSaveHeading'},h('strong',null,t('storeTemplate')),h('button',{className:'objectAction',onClick:()=>{send('uiSound');setSaveOpen(false);},'aria-label':t('cancel')},glyph('close'))),h(TemplatePanel,{s,t,saveOnly:true,onSaved:()=>setSaveOpen(false)})):null):null;
- if(!s.open)return s.detailId>0?h(React.Fragment,null,floating,h('div',{className:'panel detailPanel',ref:panelPosition.panel,style:panelPosition.style},
+ if(!s.open)return s.detailId>0?h(React.Fragment,null,floating,h('div',{className:'panel detailPanel',dir:t('textDirection')==='rtl'?'rtl':'ltr',ref:panelPosition.panel,style:panelPosition.style},
 
   h('div',{className:'header',onMouseDown:panelPosition.start},h('div',{className:'title'},glyph('stairs'),h('strong',null,'Stair Builder')),iconButton(t('cancel'),'detailClose','close')),
 
-  h('div',{className:'body'},h('div',{className:'sectionTitle'},glyph('width'),t('width')+' / '+Number(s.detailWidth).toFixed(1)+' m'),h('div',{className:'pointActions'},button(t('edit'),'detailEdit','move','primary'),button(t('delete'),'detailDelete','trash','danger')))
+  h('div',{className:'body'},h('div',{className:'sectionTitle'},glyph('width'),t('width')+' / ',h('bdi',{dir:'ltr'},Number(s.detailWidth).toFixed(1)+' m')),h('div',{className:'pointActions'},button(t('edit'),'detailEdit','move','primary'),button(t('delete'),'detailDelete','trash','danger')))
 
  )):null;
 
@@ -228,12 +295,13 @@ function App(){
 
  const metrics=(s.dimensions.match(/[0-9]+(?:\.[0-9]+)?/g)||[]).map(Number);
 
- const bad=['assets','error','missing','prefabs','templateError','templateReadError','templateFull','templateNameExists','templateNameInvalid'].includes(s.status);
+ const bad=['range','proportion','limit','landingSpace','turn','rampSlope','walkingShape','curveNewOnly','assets','error','missing','prefabs','templateError','templateReadError','templateFull','templateNameExists','templateNameInvalid'].includes(s.status);
 
- return h(React.Fragment,null,floating,pointFloating,supportFloating,
+ if(s.open&&s.curvePrototype)return h(CurvePrototypePanel,{raw:s.curvePrototype,t,panelPosition});
+ return h(React.Fragment,null,s.preparing?h(Loading,{t,anchor:s.loadingAnchor}):null,h(AiEndpoints,{raw:s.autoBridge,t}),h(LandingControls,{raw:s.autoBridge,t}),JSON.parse(s.autoBridge||'{}').active?null:floating,JSON.parse(s.autoBridge||'{}').active?null:pointFloating,JSON.parse(s.autoBridge||'{}').active?null:supportFloating,h(CurveControls,{raw:s.curveEditing,t,handles:true}),
   widthHandle.length===5&&widthHandle.every(Number.isFinite)?h('div',{className:'widthHandle'+(widthHandle[4]?' dragging':''),style:{left:widthHandle[0]+'%',top:widthHandle[1]+'%'}},h('img',{src:resizeWidthIcon,alt:'',style:{transform:'rotate('+widthHandle[2]+'deg)'}}),h('span',null,widthHandle[3].toFixed(1)+' m')):null,
 
-  !s.groupPlacement&&s.guideCount>0&&points.length===s.guideCount*2&&points.every(Number.isFinite)?h('div',{className:'markers'},(s.haveA||!s.draft?Array.from({length:s.guideCount},(_,i)=>i):[0]).map(i=>h('button',{
+  !(JSON.parse(s.autoBridge||'{}').active&&JSON.parse(s.autoBridge||'{}').picked)&&!s.groupPlacement&&s.guideCount>0&&points.length===s.guideCount*2&&points.every(Number.isFinite)?h('div',{className:'markers'},(s.haveA||!s.draft?Array.from({length:s.guideCount},(_,i)=>i):[0]).map(i=>h('button',{
 
    key:s.guideId+':'+i,
 
@@ -250,7 +318,7 @@ function App(){
 
   },i===0?glyph('start'):i===s.guideCount-1?glyph('end'):h('span',null,i+1),s.moving===i?h('span',{className:'markerLabel'},t('stateMoving')):null))):null,
 
-  h('div',{className:'panel',ref:panelPosition.panel,style:panelPosition.style},
+  h('div',{className:'panel'+(JSON.parse(s.autoBridge||'{}').active?' aiPanel':''),dir:t('textDirection')==='rtl'?'rtl':'ltr',ref:panelPosition.panel,style:panelPosition.style},
 
    h('div',{className:'header',onMouseDown:panelPosition.start},h('div',{className:'title'},glyph('stairs'),h('strong',null,'Stair Builder')),iconButton(t('cancel'),'toggle','close')),
 
@@ -260,28 +328,32 @@ function App(){
 
    h('div',{className:'body'},
 
-    !s.draft?h('div',{className:'libraryToolbar'},button(t('new'),'new','plus','primary'),h('button',{className:'button'+(libraryOpen?' selected':''),onClick:()=>{send('uiSound');setLibraryOpen(!libraryOpen);},'aria-expanded':libraryOpen},glyph('library'),t('templates'))):null,
+    !s.draft?h('div',{className:'libraryToolbar'},button(t('new'),'new','plus','primary'),button(t('aiMode'),'aiNew','ai','aiButton'),h('button',{className:'button'+(libraryOpen?' selected':''),onClick:()=>{send('uiSound');setLibraryOpen(!libraryOpen);},'aria-expanded':libraryOpen},glyph('library'),t('templates'))):null,
+
+    s.draft&&!libraryOpen&&tab==='layout'?h(AutoBridgeControls,{raw:s.autoBridge,t}):null,
+    s.draft?h(CurveStatus,{raw:s.curveEditing,t}):null,
+    !JSON.parse(s.autoBridge||'{}').active&&!libraryOpen&&s.draft&&tab==='layout'?h(CurveControls,{raw:s.curveEditing,t,draft:s.draft}):null,
     libraryOpen?h(TemplatePanel,{s,t}):null,
     s.groupPlacement?h('div',{className:'pointActions'},button(t('rotateLeft'),'rotateLeft','rotateLeft','quiet'),button(t('rotateRight'),'rotateRight','rotateRight','quiet')):null,
 
     (!libraryOpen&&(!s.draft||tab==='layout'))?h(React.Fragment,null,
-    h('div',{className:'sectionTitle'},glyph('width'),t('width')+' · '+Number(s.width).toFixed(1)+' m'),
+    h('div',{className:'sectionTitle'},glyph('width'),t('width')+' · ',h('bdi',{dir:'ltr'},Number(s.width).toFixed(1)+' m')),
 
-    h('div',{className:'segments'},[1,2,3,4,6,8].map(w=>h('button',{key:w,className:'segment'+(s.width===w?' selected':''),'aria-pressed':s.width===w,onClick:()=>send('width:'+w)},w+' m'))),
+    h('div',{className:'segments'},[1,2,3,4,6,8].map(w=>h('button',{key:w,dir:'ltr',className:'segment'+(s.width===w?' selected':''),'aria-pressed':s.width===w,onClick:()=>send('width:'+w)},w+' m'))),
 
-    s.draft?h('div',{className:'segments'},[false,true].map(value=>h('button',{key:String(value),className:'segment'+(s.ramp===value?' selected':''),'aria-pressed':s.ramp===value,onClick:()=>{if(s.ramp!==value)send('ramp');}},t(value?'ramp':'stairs')))):null,
+    s.draft&&!JSON.parse(s.autoBridge||'{}').active?h('div',{className:'segments'},[false,true].map(value=>h('button',{key:String(value),className:'segment'+(s.ramp===value?' selected':''),'aria-pressed':s.ramp===value,onClick:()=>{if(s.ramp!==value)send('ramp');}},t(value?'ramp':'stairs')))):null,
 
 
-    s.draft?h(React.Fragment,null,
+    s.draft&&!JSON.parse(s.autoBridge||'{}').active?h(React.Fragment,null,
 
      h(Scrollable,{className:'points',vertical:true,trackVisibility:'scrollable',style:{height:Math.min(168,s.pointCount*38+2)+'rem'}},h('div',{className:'pointList',role:'group','aria-label':t('waypoint')},Array.from({length:s.pointCount},(_,i)=>h('button',{key:i,className:'point'+(s.point===i?' selected':''),'aria-pressed':s.point===i,disabled:s.moving>=0,onClick:()=>send('point:'+i)},i===0?glyph('start'):i===s.pointCount-1?glyph('end'):glyph('move'),h('span',null,i===0?t('startPoint'):i===s.pointCount-1?t('endPoint'):t('waypoint')+' '+(i+1)))))),
 
      [['absoluteElevation','worldHeight','absoluteValue'],['relativeElevation','groundHeight','relativeValue']].map(([label,key,command])=>h('div',{key},
-      h('div',{className:'sectionTitle heightLabel'},h('span',{className:'heightLabelText'},glyph('height'),t(label)),key==='groundHeight'?h('button',{className:'zeroHeight',onClick:()=>send('relativeValue:0'),title:t('groundZero'),'aria-label':t('groundZero')},glyph('zero')):null),
+      h('div',{className:'sectionTitle heightLabel'},h('span',{className:'heightLabelText'},glyph('height'),t(label)),key==='groundHeight'?h('button',{className:'zeroHeight',disabled:Math.abs(s.groundHeight)<.001,onClick:()=>send('relativeValue:0'),title:t('groundZero'),'aria-label':t('groundZero')},glyph('zero')):null),
       h('div',{className:'heightControl'},iconButton(t('lower'),command+':'+(s[key]-s.heightStep),'minus'),
-       h('span',{className:'value'},h('input',{key:s.point+':'+s[key],type:'number',className:'heightInput',defaultValue:Number(s[key].toFixed(2)),step:s.heightStep,'aria-label':t(label),onFocus:e=>e.target.select(),onBlur:e=>{const v=e.target.value.trim();if(v!==''&&Number.isFinite(Number(v)))send(command+':'+Number(v));else e.target.value=s[key];},onKeyDown:e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();e.target.blur();}if(e.key==='Escape'){e.preventDefault();e.target.value=s[key];e.target.blur();}}}),h('small',null,' m')),
+       h('span',{className:'value',dir:'ltr'},h('input',{key:s.point+':'+s[key],type:'number',className:'heightInput',defaultValue:Number(s[key].toFixed(2)),step:s.heightStep,'aria-label':t(label),onFocus:e=>e.target.select(),onBlur:e=>{const v=e.target.value.trim();if(v!==''&&Number.isFinite(Number(v)))send(command+':'+Number(v));else e.target.value=s[key];},onKeyDown:e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();e.target.blur();}if(e.key==='Escape'){e.preventDefault();e.target.value=s[key];e.target.blur();}}}),h('small',null,' m')),
        iconButton(t('raise'),command+':'+(s[key]+s.heightStep),'plus')))),
-     h('div',{className:'snapRadius'},h('span',null,t('heightStep')),h('div',{className:'segments'},[1,.5,.25].map(step=>h('button',{key:step,'aria-label':t('heightStep')+' '+step+' m','aria-pressed':s.heightStep===step,className:'segment'+(s.heightStep===step?' selected':''),onClick:()=>send('heightStep:'+step)},step+' m')))),
+     h('div',{className:'snapRadius'},h('span',null,t('heightStep')),h('div',{className:'segments'},[1,.5,.25].map(step=>h('button',{key:step,dir:'ltr','aria-label':t('heightStep')+' '+step+' m','aria-pressed':s.heightStep===step,className:'segment'+(s.heightStep===step?' selected':''),onClick:()=>send('heightStep:'+step)},step+' m')))),
 
      s.moving<0&&s.point>0?button(t('level'),'level','width','quiet wide'):null,
 
@@ -289,6 +361,7 @@ function App(){
 
      s.editing&&s.moving<0&&!s.canBranch?h('div',{className:'bridgeHint'},t('branchApplyFirst')):null,
 
+     s.moving<0?h(CurveControls,{raw:s.curveEditing,t,next:true}):null,
      h('div',{className:'routeActions'},button(t('addPoint'),'addPoint','plus','quiet',s.moving>=0||s.pointCount>=32),s.pointCount>2?iconButton(t('undoPoint'),'undoPoint','minus',s.moving>=0):null),
 
      s.selectedSupport>=0?h('div',{className:'supportSelection'},button(t('deleteSupport'),'deleteSupport','trash','danger wide',s.moving>=0)):null,
@@ -303,22 +376,22 @@ function App(){
 
     !libraryOpen&&s.draft&&tab==='appearance'?h(React.Fragment,null,
      h('div',{className:'sectionTitle'},glyph('stairs'),t('stairStyle')),
-    s.draft?h('div',{className:'styleGrid'},['styleDefault','styleModern','styleOld','styleTunnel','styleSteel','styleWood','styleFootbridge'].map((key,i)=>h('button',{key,className:'styleCard'+(s.style===i?' selected':''),'aria-pressed':s.style===i,title:t(key),onClick:()=>send('style:'+i)},h('img',{src:styleIcons[i],alt:'','aria-hidden':true}),h('span',null,t(key))))):null,
+    s.draft?appearanceChoices(['styleDefault','styleModern','styleOld','styleTunnel','styleSteel','styleWood','styleFootbridge','styleRailway'].map((key,i)=>h('button',{key,className:'styleCard'+(s.style===i?' selected':''),'aria-pressed':s.style===i,title:t(key),onClick:()=>send('style:'+i)},h('img',{src:styleIcons[i],alt:'','aria-hidden':true}),h('span',null,t(key))))):null,
      h('div',{className:'sectionTitle'},glyph('support'),t('foundation')),
-     h('div',{className:'segments'},[[false,'piers'],[true,'solid']].map(([value,label])=>h('button',{key:label,className:'segment'+(s.solid===value?' selected':''),onClick:()=>{if(s.solid!==value)send('solid');}},t(label)))),
+     h('div',{className:'segments'},[[false,'piers'],[true,'solid']].map(([value,label])=>h('button',{key:label,disabled:value&&!!JSON.parse(s.curveEditing||'{}').hasCurves,className:'segment'+(s.solid===value?' selected':''),onClick:()=>{if(s.solid!==value)send('solid');}},t(label)))),
      h('div',{className:'sectionTitle'},glyph('guides'),t('railingStyle')),
-     h('div',{className:'railChoices styleGrid'},[[-1,'styleAuto'],[0,'railNone'],[1,'styleDefault'],[2,'styleModern'],[3,'styleOld'],[4,'styleSteel'],[5,'railCurb'],[7,'styleWood'],[8,'railFootbridge']].map(([value,label])=>h('button',{key:value,className:'railCard'+(s.railing===value?' selected':''),'aria-pressed':s.railing===value,onClick:()=>send('railing:'+value),title:t(label)},h('img',{src:railIcons[value],alt:'','aria-hidden':true}),h('span',null,t(label))))),
-     h(ColorControl,{label:t(s.style===6?'supportPaint':'deckColor'),value:s.deckColor,command:'deckColor',t}),
+     appearanceChoices([[-1,'styleAuto'],[0,'railNone'],[1,'styleDefault'],[2,'styleModern'],[3,'styleOld'],[4,'styleSteel'],[5,'railCurb'],[7,'styleWood'],[8,'railFootbridge'],[9,'railMesh']].map(([value,label])=>h('button',{key:value,className:'railCard'+(s.railing===value?' selected':''),'aria-pressed':s.railing===value,onClick:()=>send('railing:'+value),title:t(label)},h('img',{src:railIcons[value],alt:'','aria-hidden':true}),h('span',null,t(label))))),
+     h(ColorControl,{label:t(s.style>=6?'supportPaint':'deckColor'),value:s.deckColor,command:'deckColor',t}),
      h(ColorControl,{label:t('railColor'),value:s.railColor,command:'railColor',t})
     ):null,
-    !libraryOpen?h('div',{className:'status'+(bad?' error':'')},glyph('info'),h('span',null,t(s.status))):null,
+    !libraryOpen&&bad&&!JSON.parse(s.autoBridge||'{}').active?h('div',{className:'status'+(bad?' error':'')},glyph('info'),h('span',null,t(s.status))):null,
 
-    s.draft&&tab==='layout'&&s.connection?h('div',{className:'connection'},t(s.connection)):null
+    s.draft&&!JSON.parse(s.autoBridge||'{}').active&&tab==='layout'&&s.connection&&s.connection!=='linksFound'?h('div',{className:'connection'},t(s.connection)):null
 
    ),
 
    s.draft&&!libraryOpen?h('div',{className:'footer'},
-    h('div',{className:'snapDock'},h('span',{className:'snapLabel'},t('snapping')),['snapObjects','snapNetworks','snapDirections','snapAlignment','rightAngle','showSnapGuides'].map((key,i)=>h(Tooltip,{key,tooltip:t(key)},h('button',{className:'snapIcon'+(s[key]?' enabled':''),onClick:()=>send(key),'aria-label':t(key),'aria-pressed':s[key]},glyph(['surface','network','directions','alignment','rightAngle','guides'][i])))),h('div',{className:'snapStepper',title:t('snapRadius')},h('button',{disabled:s.snapRadius<=.25,onClick:()=>send('snapRadius:'+Math.max(.25,Math.round((s.snapRadius-.25)*100)/100)),'aria-label':t('snapRadius')+' '+t('lower')},glyph('minus')),h('span',null,Number(s.snapRadius.toFixed(2))+' m'),h('button',{disabled:s.snapRadius>=4,onClick:()=>send('snapRadius:'+Math.min(4,Math.round((s.snapRadius+.25)*100)/100)),'aria-label':t('snapRadius')+' '+t('raise')},glyph('plus')))),
+    h('div',{className:'snapDock'},h('button',{className:'snapIcon snapMaster'+((s.snapObjects||s.snapNetworks||s.snapDirections||s.snapAlignment||s.rightAngle)?' enabled':''),onClick:()=>send('snapAll'),'aria-pressed':s.snapObjects||s.snapNetworks||s.snapDirections||s.snapAlignment||s.rightAngle,title:t('snapAll'),'aria-label':t('snapAll')},h('img',{className:'icon',src:nativeSnapAll,alt:''})),['snapObjects','snapNetworks','snapDirections','snapAlignment','rightAngle','showSnapGuides'].map((key,i)=>h(Tooltip,{key,tooltip:t(key)},h('button',{className:'snapIcon'+(s[key]?' enabled':''),onClick:()=>send(key),'aria-label':t(key),'aria-pressed':s[key]},snapGlyph(key)))),h('div',{className:'snapStepper',title:t('snapRadius')},h('button',{disabled:s.snapRadius<=.25,onClick:()=>send('snapRadius:'+Math.max(.25,Math.round((s.snapRadius-.25)*100)/100)),'aria-label':t('snapRadius')+' '+t('lower')},glyph('minus')),h('span',{dir:'ltr'},Number(s.snapRadius.toFixed(2))+' m'),h('button',{disabled:s.snapRadius>=4,onClick:()=>send('snapRadius:'+Math.min(4,Math.round((s.snapRadius+.25)*100)/100)),'aria-label':t('snapRadius')+' '+t('raise')},glyph('plus')))),
 
     h('div',{className:'actions'},button(t(s.editing?'apply':'create'),'commit','check','primary',!s.canCommit),iconButton(t('cancel'),'cancel','close'),s.editing?iconButton(t('delete'),'delete','trash'):null)
 

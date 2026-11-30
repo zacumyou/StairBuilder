@@ -13,10 +13,20 @@ public partial class StairSystem {
  }
  internal void AbortDrag(){EndWidthDrag(true);ClearWidthHover();dragCandidate=-1;if(DraggingPoint)CancelPointMove();DraggingPoint=false;}
  StairPoint beforePointMove;bool anchorPointMove;Vector3 pointMoveOffset;
- internal Stair GuideStair=>Draft??Stairs.Find(s=>s.Id==HoverStairId);
+ internal Stair GuideStair=>Draft??(HoverStairId>0?Stairs.Find(s=>s.Id==HoverStairId):null);
  internal int GuideId=>GuideStair?.Id??0;
  internal int GuideCount=>GuideStair?.Points.Count??0;
- internal void Hover(Ray ray,Vector2 screen){
+ float nextHoverScan, lastHoverScan;
+ Ray lastHoverRay;
+ Vector2 lastHoverScreen;
+ Stair lastHoverDraft;
+ internal void Hover(Ray ray,Vector2 screen,bool click){
+  float now=UnityEngine.Time.realtimeSinceStartup;
+  if(!click && ReferenceEquals(lastHoverDraft,Draft) && now>=lastHoverScan){
+   bool stationary=ray.origin==lastHoverRay.origin && ray.direction==lastHoverRay.direction && screen==lastHoverScreen;
+   if(now<nextHoverScan || (stationary && now-lastHoverScan<.25f))return;
+  }
+  lastHoverDraft=Draft;lastHoverRay=ray;lastHoverScreen=screen;lastHoverScan=now;nextHoverScan=now+.04f;
  using(var perf=PerformanceLog.Begin("selection.hover",0,false)){try{
   if(GizmoHeld){HoverSupport=HoverPoint=-1;HoverStairId=0;return;}
   HoverSupport=-1;
@@ -47,12 +57,19 @@ public partial class StairSystem {
   if(Draft!=null)return;
   var source=Stairs.Find(s=>s.Id==id);if(source==null)return;
   Draft=source.Copy();Width=Draft.Width;HaveA=HaveB=true;ActivePoint=0;MovingPoint=-1;
-  SelectedSupport=-1;Rebuild();visuals[id].Root.SetActive(false);
+  SelectedSupport=-1;Rebuild();
  }
  bool branchPlacement;Stair branchParent;Vector3 branchOrigin;
- internal bool CanBranch=>Draft!=null&&Draft.Id>0&&HaveA&&HaveB&&MovingPoint<0&&!GizmoHeld&&Stairs.Find(s=>s.Id==Draft.Id).DeckColor==Draft.DeckColor&&Stairs.Find(s=>s.Id==Draft.Id).RailColor==Draft.RailColor&&SameRoute(Stairs.Find(s=>s.Id==Draft.Id),Draft)&&Stairs.Find(s=>s.Id==Draft.Id).SuppressedSupports.SetEquals(Draft.SuppressedSupports);
+ internal bool CanBranch {
+  get{
+   if(Draft==null||Draft.Id<=0||!HaveA||!HaveB||MovingPoint>=0||GizmoHeld)return false;
+   var source=Stairs.Find(s=>s.Id==Draft.Id);
+   return source!=null&&source.DeckColor==Draft.DeckColor&&source.RailColor==Draft.RailColor&&SameRoute(source,Draft)&&source.SuppressedSupports.SetEquals(Draft.SuppressedSupports);
+  }
+ }
  void SelectPoint(int index,bool sound=true){
   if(Draft==null||MovingPoint>=0||index<0||index>=Draft.Points.Count)return;
+  selectedCurveHandle=selectedCurveSegment=-1;curveGuidePoint=null;
   heightReference=0;ActivePoint=index;SelectedSupport=HoverSupport=-1;Status="pointSelected";if(sound)PlayStairSound(5);
  }
  void BeginBranch(){
@@ -63,6 +80,7 @@ public partial class StairSystem {
  }
  void BeginPointMove(int index){
   if(Draft==null||!HaveA||!HaveB||GizmoHeld||index<0||index>=Draft.Points.Count)return;
+  selectedCurveHandle=selectedCurveSegment=-1;curveGuidePoint=null;
   ActivePoint=MovingPoint=index;SelectedSupport=HoverSupport=HoverPoint=-1;beforePointMove=Draft.Points[index].Copy();
   surfaceOffset=0;heightReference=0;placementHeight=Draft.Point(index).y;anchorPointMove=true;Status="movingPoint";PlayStairSound(5);
  }
@@ -76,26 +94,6 @@ public partial class StairSystem {
   if(SelectedSupport>=SupportPlan.ManualKey){int index=SelectedSupport-SupportPlan.ManualKey;if(index<Draft.AddedSupports.Count)Draft.AddedSupports.RemoveAt(index);}
   else Draft.SuppressedSupports.Add(SelectedSupport);SelectedSupport=HoverSupport=-1;
   Rebuild();Status="supportRemoved";PlayStairSound(3);
- }
- static bool SameRoute(Stair a,Stair b){
-  if(a==null||a.Style!=b.Style||a.Solid!=b.Solid||a.Railing!=b.Railing||a.Width!=b.Width||a.Ramp!=b.Ramp||a.AutoLandings!=b.AutoLandings||a.Points.Count!=b.Points.Count)return false;
-  if(a.AddedSupports.Count!=b.AddedSupports.Count)return false;
-  for(int i=0;i<a.AddedSupports.Count;i++)if(a.AddedSupports[i]!=b.AddedSupports[i])return false;
-  for(int i=0;i<a.Points.Count;i++)if(a.Points[i].Ground!=b.Points[i].Ground||a.Points[i].Offset!=b.Points[i].Offset)return false;
-  return true;
- }
- void RefreshJunctions(Stair before,Stair after){
- geometryRevision++;
- using(var perf=PerformanceLog.Begin("junction.refresh",0,false)){try{
-  foreach(var neighbor in Stairs){
-   if(neighbor==after||(before!=null&&neighbor.Id==before.Id))continue;
-   if((before==null||BranchPlan.Shared(neighbor,before).Count==0)&&(after==null||BranchPlan.Shared(neighbor,after).Count==0))continue;
-   var replacement=Renderer.Build(neighbor,Stairs,visuals.TryGetValue(neighbor.Id,out var resident)&&resident.Coarse);
-   if(visuals.TryGetValue(neighbor.Id,out var old))old.Dispose();visuals[neighbor.Id]=replacement;
-   if(Draft?.Id==neighbor.Id)replacement.Root.SetActive(false);
-  }
- 
- }catch{perf?.Fail();throw;}}
  }
  void DrawInteraction(){
   var overlay=World.GetOrCreateSystemManaged<Game.Rendering.OverlayRenderSystem>();

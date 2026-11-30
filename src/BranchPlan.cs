@@ -4,7 +4,7 @@ using UnityEngine;
 namespace StairBuilder {
 internal static class BranchPlan {
  internal static Stair Create(Stair source,int point){
-  var origin=source.Points[point];
+  var origin=source.Points[point].Copy();origin.Curved=false;origin.VerticalOut=origin.VerticalIn=0;origin.HandleOut=origin.HandleIn=Vector3.zero;
   return new Stair{Width=source.Width,Style=source.Style,Solid=source.Solid,Railing=source.Railing,DeckColor=source.DeckColor,RailColor=source.RailColor,Ramp=source.Ramp,AutoLandings=true,Points=new List<StairPoint>{origin.Copy(),origin.Copy()}};
  }
  internal static Vector3 EdgeStart(Stair parent,Vector3 origin,Vector3 target){
@@ -26,10 +26,58 @@ internal static class BranchPlan {
   if(!Contains(pad,p))return false;var d=p-pad.Center;var right=Vector3.Cross(Vector3.up,pad.Forward);
   return Mathf.Abs(Mathf.Abs(Vector3.Dot(d,right))-pad.Width*.5f)<.02f||Mathf.Abs(Mathf.Abs(Vector3.Dot(d,pad.Forward))-pad.Length*.5f)<.02f;
  }
+ // Contacts involve waypoints or straight landing rectangles. Their corners fit inside
+ // the waypoint box expanded by twice the width, including diagonal turning pads.
+ static void ContactBounds(Stair stair,out Vector3 min,out Vector3 max){
+  min=max=stair.A;
+  foreach(var point in stair.Points){
+   var p=point.Ground+Vector3.up*point.Offset;
+   min=Vector3.Min(min,p);max=Vector3.Max(max,p);
+  }
+  var margin=new Vector3(stair.Width*2+.03f,.03f,stair.Width*2+.03f);
+  min-=margin;max+=margin;
+ }
+ internal static bool MayTouch(Stair a,Stair b){
+  if(a==null||b==null||a==b||(a.Id>0&&a.Id==b.Id))return false;
+  ContactBounds(a,out var amin,out var amax);ContactBounds(b,out var bmin,out var bmax);
+  return amin.x<=bmax.x&&amax.x>=bmin.x&&amin.z<=bmax.z&&amax.z>=bmin.z&&amin.y<=bmax.y&&amax.y>=bmin.y;
+ }
+ internal static int EndpointContacts(Stair owner,Stair platform){
+  return (EdgeContact(owner,0,platform)?1:0)|(EdgeContact(owner,owner.Points.Count-1,platform)?2:0);
+ }
+ internal static int ContactMask(Stair owner,IEnumerable<Stair> neighbors){
+  int mask=0;
+  if(neighbors!=null)foreach(var other in neighbors){
+   if(!MayTouch(owner,other))continue;
+   if((mask&1)==0&&EdgeContact(owner,0,other))mask|=1;
+   if((mask&2)==0&&EdgeContact(owner,owner.Points.Count-1,other))mask|=2;
+   if(mask==3)break;
+  }
+  return mask;
+ }
  internal static bool EdgeContact(Stair endpointOwner,int index,Stair platform){
   if(endpointOwner==platform||(endpointOwner.Id>0&&endpointOwner.Id==platform.Id)||!RoutePlan.Build(platform,out var plan,out _))return false;
   var point=endpointOwner.Point(index);var into=endpointOwner.Point(index==0?1:index-1)-point;into.y=0;if(into.sqrMagnitude<.0001f)return false;into.Normalize();
-  return plan.Pads.Exists(p=>OnEdge(p,point)&&!Contains(p,point+into*.05f));
+  foreach(var pad in plan.Pads){
+   if(!Contains(pad,point))continue;
+   if(OnEdge(pad,point)&&!Contains(pad,point+into*.05f))return true;
+   // After a small widening the endpoint can lie inside the deck but outside
+   // its walking strip, which is inset 30 cm on each side.
+   var right=Vector3.Cross(Vector3.up,pad.Forward);
+   float side=Vector3.Dot(point-pad.Center,right);
+   if(Mathf.Abs(side)>pad.Width*.5f-.30f&&side*Vector3.Dot(right,into)>0)return true;
+  }
+  return false;
+ }
+ static bool RailContact(Stair owner,int endpoint,Stair platform){
+  if(EdgeContact(owner,endpoint,platform))return true;
+  int adjacent=endpoint==0?1:endpoint-1;
+  if(owner.Points[System.Math.Min(endpoint,adjacent)].Curved)return false;
+  var start=owner.Point(endpoint);var next=owner.Point(adjacent);
+  if(Mathf.Abs(start.y-next.y)>=.02f||!RoutePlan.Build(platform,out var plan,out _))return false;
+  // A widening can put the start of a level branch inside a landing. The
+  // branch still passes through the perimeter and needs an opening there.
+  return plan.Pads.Exists(p=>Contains(p,start)&&!Contains(p,next));
  }
  internal static List<Vector3> Shared(Stair a,Stair b){
   var found=new List<Vector3>();
@@ -39,8 +87,8 @@ internal static class BranchPlan {
    if(i!=0&&i!=a.Points.Count-1&&j!=0&&j!=b.Points.Count-1)continue;
    if((a.Point(i)-b.Point(j)).sqrMagnitude<.0001f)found.Add(a.Point(i));
   }
-  foreach(int i in new[]{0,a.Points.Count-1})if(EdgeContact(a,i,b))found.Add(a.Point(i));
-  foreach(int j in new[]{0,b.Points.Count-1})if(EdgeContact(b,j,a))found.Add(b.Point(j));
+  foreach(int i in new[]{0,a.Points.Count-1})if(RailContact(a,i,b))found.Add(a.Point(i));
+  foreach(int j in new[]{0,b.Points.Count-1})if(RailContact(b,j,a))found.Add(b.Point(j));
   return found;
  }
  internal static bool Contains(RoutePlan.Pad pad,Vector3 p){
@@ -49,7 +97,11 @@ internal static class BranchPlan {
  }
  internal static List<RoutePlan.Pad> JunctionPads(Stair s,IEnumerable<Stair> neighbors){
   var pads=new List<RoutePlan.Pad>();if(neighbors==null)return pads;
-  foreach(var other in neighbors){var shared=Shared(s,other);if(shared.Count==0||!RoutePlan.Build(other,out var plan,out _))continue;
+  foreach(var other in neighbors)if(MayTouch(s,other))AddOpenings(s,other,pads);
+  return pads;
+ }
+ internal static void AddOpenings(Stair s,Stair other,List<RoutePlan.Pad> pads){
+   var shared=Shared(s,other);if(shared.Count==0||!RoutePlan.Build(other,out var plan,out _))return;
    foreach(var pad in plan.Pads)if(shared.Exists(p=>Contains(pad,p)))pads.Add(pad);
    // Railing cut only: a direct sloped branch does not need a physical flat pad.
    foreach(var joint in shared)foreach(int endpoint in new[]{0,other.Points.Count-1}){
@@ -58,7 +110,7 @@ internal static class BranchPlan {
     float length=s.Width*2f;
     pads.Add(new RoutePlan.Pad{Center=joint+direction*(length*.5f-.1f),Forward=direction,Width=other.Width,Length=length+.2f,Openings=new Vector3[0]});
    }
-  }return pads;
+
  }
 }
 }

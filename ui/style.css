@@ -1,4 +1,4 @@
-.objectActions{position:fixed;z-index:15;transform:translate(-50%,-100%);pointer-events:auto;color:#eaf1f6;font-size:13rem;}
+﻿.objectActions{position:fixed;z-index:15;transform:translate(-50%,-100%);pointer-events:auto;color:#eaf1f6;font-size:13rem;}
 .objectActionBar,.pointFloating{display:flex;align-items:center;padding:5rem;border:1rem solid #547181;border-radius:9rem;background-color:rgba(22,38,49,.96);box-shadow:0 4rem 14rem #0006;}
 .objectAction{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:36rem;height:36rem;border:0;border-radius:6rem;background-color:transparent;cursor:pointer;}
 .objectAction+.objectAction{margin-left:3rem;}.objectAction .icon{width:21rem;height:21rem;}
@@ -153,3 +153,97 @@
 .segments>.segment+.segment{margin-left:5rem;}.segments>.segment{min-width:0;padding-left:4rem;padding-right:4rem;}
 
 .surfaceOptions>.button+.button,.pointActions>.button+.button,.actions>.button+.button,.routeActions>.button+.button{margin-left:6rem;}
+
+.curveMarker { min-width: 42rem; font-weight: bold; }
+.curveHandle { background-color: rgba(120,78,14,.95); border-color: #ffbf40; }
+
+.snapDock .snapAll { background:transparent;border:0;cursor:pointer;color:#89939b;padding:0 3rem; }
+.snapDock .snapAll.enabled { color:#51c9ee; }
+
+.aiControls { padding: 10rem; margin-bottom: 10rem; border: 1rem solid rgba(81,201,238,.35); border-radius: 5rem; }
+.aiControls p { margin: 6rem 0; }
+.aiControls small { color: #b4bdc4; }
+
+/* AI entry point: static color treatment, no per-frame animation. */
+.button.aiButton{background-color:#514781;background-image:linear-gradient(115deg,#285c80 0%,#595094 48%,#854b7a 100%);border-color:#b3a6d8;color:#fff;}
+.button.aiButton:hover{background-color:#635395;background-image:linear-gradient(115deg,#347498 0%,#6b60aa 48%,#a05c90 100%);border-color:#e0d6ff;}
+.button.aiButton:focus{border-color:#fff;}
+.button.aiButton .icon{width:18rem;height:18rem;flex-shrink:0;}
+
+.panel.aiPanel{border:1rem solid #8e79b4;background-image:linear-gradient(135deg,rgba(36,83,115,.27),rgba(86,64,126,.22),rgba(129,57,103,.22));}
+.aiPanel .header{background-image:linear-gradient(110deg,rgba(42,108,149,.38),rgba(112,77,157,.38),rgba(158,72,126,.3));}
+.aiControls{background-image:linear-gradient(120deg,rgba(44,103,144,.16),rgba(117,67,137,.2));border-color:#776792;}
+.aiHeading{display:flex;align-items:center;margin-bottom:10rem;}.aiHeading .icon{width:18rem;height:18rem;margin-right:7rem;}
+.aiControls .button,.aiControls .segment{white-space:nowrap;min-width:0;}
+.aiHeight{display:flex;align-items:center;justify-content:space-between;margin:10rem 0;}
+.aiStepper{display:flex;align-items:center;}.aiStepper>span{width:68rem;text-align:center;white-space:nowrap;}
+.aiStepper .button{width:30rem;min-height:30rem;padding:5rem;}.aiStepper .icon{margin:0;width:15rem;height:15rem;}
+.aiActions{display:flex;flex-wrap:wrap;margin-top:8rem;}.aiActions .button{flex:1;margin:3rem;padding:7rem 6rem;font-size:12rem;}
+.aiError{font-size:12rem;color:#efc0bc;}
+
+.aiAdvisory{font-size:12rem;color:#d9cba9;margin:6rem 0;}
+
+
+.worldLoading{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:20;overflow:hidden;border:1rem solid rgba(194,178,238,.65);border-radius:8rem;background-color:rgba(24,26,43,.86);padding:12rem 24rem;color:#f2edff;font-size:15rem;}
+.loadingText{position:relative;}.loadingSweep{position:absolute;left:-90%;top:-30%;width:65%;height:160%;background-image:linear-gradient(100deg,rgba(115,189,255,0),rgba(139,201,255,.18),rgba(244,223,255,.65),rgba(210,137,240,.18),rgba(210,137,240,0));animation:stairSweep 1.6s ease-in-out infinite;}
+@keyframes stairSweep{from{transform:translateX(0);}to{transform:translateX(360%);}}
+
+.landingControls{position:absolute;transform:translate(-50%,-130%);display:flex;padding:3rem;background-color:rgba(22,24,38,.92);border:1rem solid #9284b5;border-radius:5rem;z-index:21;}.landingControls .button{width:30rem;min-height:30rem;padding:5rem;margin:2rem;}.landingControls .icon{margin:0;}.landingGrip{cursor:ew-resize;}
+/* Shared mod UI, 2026-11-21. Game root rem controls scale. */
+.panel{--panel-width:360rem;--space:16rem;--text:14rem;--muted:12rem;--control:36rem;--small:28rem;width:var(--panel-width);max-width:calc(100vw - 32rem);max-height:calc(100vh - 48rem);display:flex;flex-direction:column;top:24rem;border:0;border-radius:20rem;background-color:rgba(23,29,39,.96);color:#edf2fa;font:var(--text) 'Noto Sans KR',sans-serif;animation:panelIn 180ms ease-out;}
+.panel *,.objectActions *,.landingControls *,.worldLoading{box-sizing:border-box;font-family:'Noto Sans KR',sans-serif;}
+.panel img,.objectActions img,.landingControls img{pointer-events:none;}
+.panel .header{padding:16rem;background-color:transparent;border:0;flex-shrink:0;}
+.panel .title{font-size:20rem;}.panel .title .icon{width:22rem;height:22rem;}
+.panel .body{padding:4rem var(--space) 16rem;max-height:none;min-height:0;overflow-y:auto;flex:1;}
+.panel .footer{padding:12rem var(--space) 16rem;background-color:rgba(12,18,27,.32);border:0;flex-shrink:0;}
+.panel .button,.panel .segment,.panel .tab{min-height:var(--control);font-size:var(--text);border:0;border-radius:8rem;padding:8rem 10rem;color:#e5ebf4;background-color:#ffffff09;transition:background-color 140ms ease-out,color 140ms ease-out,opacity 140ms ease-out,transform 90ms ease-out;}
+.panel .button:not(:disabled):hover,.panel .segment:not(:disabled):hover{background-color:#ffffff18;}
+.panel .button:not(:disabled):active,.panel .segment:not(:disabled):active{transform:translateY(1rem);}
+.panel .button.primary{background-color:#418af7;color:#fff;}.panel .button.primary:not(:disabled):hover{background-color:#599bff;}
+.panel .button.quiet{background-color:transparent;color:#b7c4d7;}
+.panel .button.danger{background-color:#e0656520;color:#ffaaaa;}
+.panel .iconButton{width:var(--small);min-height:var(--small);padding:4rem;background-color:transparent;}.panel .iconButton .icon{width:20rem;height:20rem;}
+.panel .header .iconButton{width:32rem;min-height:32rem;}
+.panel .historyActions{padding:0 16rem 8rem;border:0;}.panel .historyActions .button{background:transparent;}.panel .historyActions .button .icon{opacity:1;}
+.panel button:disabled,.panel button:disabled:hover{opacity:.2;filter:grayscale(1);cursor:default;transform:none;pointer-events:none;}
+.panel button:disabled .icon,.panel .historyActions button:disabled .icon{opacity:1;}
+.panel button:focus-visible,.panel input:focus-visible{outline:2rem solid #78adff;outline-offset:2rem;}
+.panel .tabs{padding:0 16rem;border-bottom:1rem solid #ffffff12;flex-shrink:0;}
+.panel .tabs>.tab{border-radius:8rem 8rem 0 0;border-bottom:3rem solid transparent;min-height:44rem;background:transparent;color:#9eacc1;}
+.panel .tabs>.tab.selected{border-bottom-color:#418af7;color:#dfeaff;background-color:#418af712;}
+.panel .sectionTitle{font-size:12rem;color:#9eacc1;margin:18rem 0 10rem;}
+.panel .segments{background:transparent;padding:0;margin-top:8rem;}.panel .segments>.segment{padding:8rem 4rem;}
+.panel .segments>.selected,.panel .surfaceOptions .selected{background-color:#418af726;color:#a9ccff;}
+.panel .styleGrid{margin:0 -4rem;}.panel .styleCard,.panel .railCard{width:calc(33.333% - 8rem);margin:4rem;padding:12rem 4rem;min-height:74rem;border:1rem solid transparent;border-radius:10rem;background-color:#ffffff06;font-size:12rem;color:#bbc7d8;transition:background-color 140ms ease-out,border-color 140ms ease-out;}
+.panel .styleCard{min-height:88rem;}.panel .styleCard img{width:52rem;height:36rem;margin-bottom:8rem;}
+.panel .styleCard.selected,.panel .railCard.selected{background-color:#eea14a18;border-color:#eea14a80;color:#ffd59f;}
+.panel .styleCard:hover,.panel .railCard:hover{background-color:#ffffff10;}
+.panel .pointList>.point{min-height:40rem;border-left:2rem solid transparent;color:#b7c4d7;background:transparent;font-size:14rem;}
+.panel .pointList>.point.selected{background-color:#eea14a18;border-left-color:#eea14a;color:#ffd59f;}
+.panel .heightControl{border:0;border-radius:10rem;padding:8rem;background-color:#ffffff06;}
+.panel .heightInput{width:68rem;height:32rem;font-size:16rem;background-color:#101722;border-radius:6rem;color:#edf2fa;}.panel .value{font-size:16rem;}.panel .value small{width:28rem;margin-left:8rem;text-align:left;font-size:12rem;color:#9eacc1;}
+.panel .zeroHeight{width:28rem;height:28rem;}.panel .zeroHeight .icon{width:18rem;height:18rem;}
+.panel .colorControl{border-color:#ffffff0c;}.panel .colorHeading{font-size:14rem;}.panel .colorEntry{border:0;background-color:#ffffff06;padding:8rem;}.panel .swatch{width:28rem;height:28rem;border:1rem solid #ffffff28;border-radius:7rem;}.panel .swatch.chosen{border-color:#eea14a;box-shadow:0 0 0 2rem #eea14a66;}
+.panel .snapDock{flex-wrap:wrap;margin-bottom:12rem;}.panel .snapDock .snapAll{font-size:12rem;min-height:28rem;color:#9eacc1;margin-right:8rem;}.panel .snapDock .snapAll.enabled{color:#a9ccff;}
+.panel .snapIcon{width:28rem;height:28rem;margin:2rem;border:0;border-radius:7rem;opacity:1;background-color:#ffffff06;}.panel .snapIcon .icon{width:18rem;height:18rem;}.panel .snapIcon.enabled{background-color:#eea14a26;}
+.panel .snapStepper{flex:0 0 108rem;margin-left:auto;height:32rem;border:0;background-color:#ffffff06;}.panel .snapStepper>button{width:28rem;height:28rem;}.panel .snapStepper>button .icon{width:18rem;height:18rem;}.panel .snapStepper>span{font-size:12rem;}
+.panel.aiPanel{border:0;background-image:linear-gradient(135deg,#28588015,#7853ad12,#b0578612);}.panel.aiPanel .header{background-image:linear-gradient(110deg,#3278b026,#8450b32b,#a54c7f20);}
+.panel .aiControls{padding:14rem;border:0;border-radius:12rem;margin:12rem 0 16rem;background-image:linear-gradient(120deg,#32679520,#9b619020);}.panel .aiHeading{font-size:14rem;margin-bottom:12rem;}.panel .aiHeight{min-height:40rem;margin:12rem 0;}.panel .aiStepper .button{width:28rem;min-height:28rem;padding:5rem;background:transparent;}.panel .aiStepper .icon{width:18rem;height:18rem;}.panel .aiStepper>span{width:76rem;padding:0 8rem;}
+.panel .aiActions .button{font-size:12rem;margin:3rem 2rem;padding:8rem 6rem;}.panel .button.aiButton{background-image:linear-gradient(115deg,#285c80,#595094,#854b7a);color:#fff;}
+.panel .status,.panel .connection,.panel .aiError{font-size:12rem;}.panel .error,.panel .aiError{color:#ffaaaa;}.panel .metrics{border:0;background-color:#ffffff06;border-radius:10rem;padding:12rem 0;}
+.panel .templatePanel{border:0;background:transparent;padding:0;}.panel .templateSearch,.panel .templateForm input{background:#101722;border:1rem solid transparent;border-radius:8rem;font-size:14rem;min-height:36rem;}.panel .templateName span{font-size:14rem;}.panel .templateName small{font-size:12rem;}.panel .templateIcon{width:28rem;height:28rem;}.panel .templateIcon .icon{width:18rem;height:18rem;}
+.objectActions .objectActionBar,.objectActions .pointFloating,.landingControls{border:0;border-radius:12rem;background-color:rgba(23,29,39,.96);padding:6rem;}.objectActions .objectAction.selected{background-color:#eea14a26;}.landingControls .button{border:0;border-radius:7rem;background-color:#ffffff09;}
+.worldLoading{border:0;border-radius:12rem;background-color:rgba(29,33,49,.94);font-size:14rem;}
+@keyframes panelIn{from{opacity:0;transform:translateY(6rem);}to{opacity:1;transform:translateY(0);}}
+@media(prefers-reduced-motion:reduce){.panel,.panel *,.objectActions *,.worldLoading *{animation:none!important;transition:none!important;}}
+.panel .button:disabled,.panel .button:disabled:hover,.panel .historyActions .button:disabled,.panel .historyActions .button:disabled:hover{opacity:.2;filter:grayscale(1);background-color:transparent;}
+.panel .heightInput{appearance:textfield;-moz-appearance:textfield;padding:0 2rem;}.panel .heightInput::-webkit-inner-spin-button,.panel .heightInput::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
+
+.panel .snapDock .snapIcon{margin:0 2rem 0 0;}
+.panel .choiceRow{display:flex;width:100%;margin-bottom:6rem;}
+.panel .choiceRow>*{flex:1 1 0;width:0;min-width:0;margin:0;}
+.panel .choiceRow>*+*{margin-left:6rem;}
+.panel .choiceRow button{height:66rem;min-height:66rem;padding:5rem 2rem;}
+.panel .choiceRow button img{width:40rem;height:26rem;margin:0 0 4rem;object-fit:contain;}
+.panel .choiceRow>div{padding:5rem 2rem;border:1rem solid transparent;pointer-events:none;}

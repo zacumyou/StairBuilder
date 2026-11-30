@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 namespace StairBuilder {
 internal static class Layout {
  internal static bool Finite(float x)=>!float.IsNaN(x)&&!float.IsInfinity(x);

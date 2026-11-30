@@ -36,7 +36,7 @@ public partial class StairSystem {
  }
  void PositionGroup(){
   if(!GroupPlacement||Draft==null)return;var rotation=Quaternion.Euler(0,groupAngle,0);var terrain=World.GetOrCreateSystemManaged<Game.Simulation.TerrainSystem>().GetHeightData();
-  for(int i=0;i<Draft.Points.Count;i++){var position=groupAnchor+rotation*groupSource.Point(i)+Vector3.up*groupLift;float ground=Game.Simulation.TerrainUtils.SampleHeight(ref terrain,(Unity.Mathematics.float3)position);Draft.Points[i].AtHeight(new Vector3(position.x,ground,position.z),position.y);}
+  for(int i=0;i<Draft.Points.Count;i++){var position=groupAnchor+rotation*groupSource.Point(i)+Vector3.up*groupLift;float ground=Game.Simulation.TerrainUtils.SampleHeight(ref terrain,(Unity.Mathematics.float3)position);Draft.Points[i].AtHeight(new Vector3(position.x,ground,position.z),position.y);Draft.Points[i].HandleOut=rotation*groupSource.Points[i].HandleOut;Draft.Points[i].HandleIn=rotation*groupSource.Points[i].HandleIn;}
  }
  void CursorGroup(Vector3 point,bool click){
   if(groupMove)point.y=groupMoveHeight;groupAnchor=point;PositionGroup();if(click){

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Colossal.Serialization.Entities;
@@ -19,7 +19,9 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
  internal bool AbsolutePlacement=>MovingPoint>=0&&placementHeight.HasValue;
  internal bool AbsoluteHeight=>AbsolutePlacement||(Draft!=null&&ActivePoint>0);
  internal float DisplayHeight=>Draft==null?0:AbsolutePlacement?placementHeight.Value:AbsoluteHeight?Draft.Point(ActivePoint).y:!HaveA?PendingOffset:Draft.Points[ActivePoint].Offset;
- internal bool CanCommit=>!DraggingWidth&&HaveA&&HaveB&&Draft!=null&&Draft.Solve(out _,out _,out _,out _)&&preview!=null&&previewReady;
+ readonly List<int> curvePathUpgrades=new List<int>();
+ internal bool CanCommit=>aiMode ? AiCanRequest : DetailedCanCommit;
+ bool DetailedCanCommit=>aiLandingDrag<0&&aiDrag<0&&!PreviewLoading&&!AiLoading&&(!aiMode||aiProposals.Count>0)&&!DraggingWidth&&MovingPoint<0&&curveHandle<0&&HaveA&&HaveB&&Draft!=null&&preview!=null&&previewReady&&preview.NativeReady&&Draft.Solve(out _,out _,out _,out _);
  // Placement modes use temporary snap choices without overwriting saved settings.
  bool newStairPlacement;
  bool? addObjects,addNetworks,addDirections,addAlignment,addRightAngle;
@@ -31,10 +33,16 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
  void ToggleSnap(ref bool? local,bool current,Action<bool> save){if(local.HasValue)local=!current;else{save(!current);Mod.Options.ApplyAndSave();}snapGuide=null;}
  PlacementSnap.Result snapGuide;
  bool appearanceView;
+ internal bool AppearancePanelIdle=>appearanceView && Draft!=null && MovingPoint<0 && !DraggingPoint && !DraggingWidth && curveHandle<0 && aiDrag<0 && aiLandingDrag<0 && !CurvePrototypeActive;
  internal void DrawGuide(){
+  if(aiLandingDrag>=0){StairGuide.DrawWidth(World.GetOrCreateSystemManaged<Game.Rendering.OverlayRenderSystem>(),aiLandingGuide,Draft.Width);return;}
+  if(aiMode&&aiPicked&&(aiDrag>=0||AiLoading)){DrawAiDragGuide();return;}
+  if(aiMode&&aiPicked)return;
+  if(CurvePrototypeActive){DrawCurvePrototype();return;}
+  DrawCurveHandles();
   if(Ready&&Open&&DraggingWidth&&Draft!=null)StairGuide.DrawWidth(World.GetOrCreateSystemManaged<Game.Rendering.OverlayRenderSystem>(),widthDragPlan,Draft.Width);
   else if(Ready&&Open&&HaveA&&Draft!=null&&(!appearanceView||MovingPoint>=0))
-   StairGuide.Draw(World.GetOrCreateSystemManaged<Game.Rendering.OverlayRenderSystem>(),Draft,Draft.Solve(out _,out _,out _,out _),null);
+   StairGuide.Draw(World.GetOrCreateSystemManaged<Game.Rendering.OverlayRenderSystem>(),Draft,preview!=null,null);
   if(Ready&&Open)DrawInteraction();
   if(Ready&&Open&&MovingPoint>=2&&Draft!=null&&Mod.Options.ShowSnapGuides&&snapGuide!=null)StairGuide.Snap(World.GetOrCreateSystemManaged<Game.Rendering.OverlayRenderSystem>(),snapGuide,Draft.Point(MovingPoint).y);
  }
@@ -55,14 +63,24 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
   if(!Ready){commands.Clear();return;}
   try{
    if(restore){
-    restore=false;BeginVisualRestore();
+    restore=false;BeginVisualRestore();curvePathUpgrades.Clear();foreach(var saved in Stairs)if(saved.HasCurves)curvePathUpgrades.Add(saved.Id);
    }
+   if(curvePathUpgrades.Count>0&&paths.Available){int id=curvePathUpgrades[0];curvePathUpgrades.RemoveAt(0);var saved=Stairs.Find(x=>x.Id==id);if(saved!=null)try{paths.UpgradeLegacyCurve(saved,Stairs);}catch(Exception e){Mod.Log.Error(e,"Curve walking consolidation failed; preserving old topology stair="+id);}}
    ObserveMoveIt();
    BenchmarkTick();
    StreamVisuals();
+   renderer?.TickCurves();
    HandleDefaultSelection();
    ApplyGizmo();
    while(commands.Count>0){var command=commands[0];commands.RemoveAt(0);Command(command);}
+   if(aiJob!=null||previewJob!=null){
+    long deadline=System.Diagnostics.Stopwatch.GetTimestamp()+System.Diagnostics.Stopwatch.Frequency/500;
+    TickAutoBridge(deadline);TickPreviewJob(deadline);
+   }
+   if(aiCommitRequested && !PreviewLoading){
+    aiCommitRequested=false;
+    if(AiRouteReady&&AiDetailMatches&&DetailedCanCommit)RequestAiCommit();
+   }
    if(UnityEngine.Time.unscaledTime>=nextCheck){nextCheck=UnityEngine.Time.unscaledTime+1;
     using(PerformanceLog.Begin("maintenance.alive"))foreach(var s in Stairs){
      if(paths.Alive(s)){missingPaths.Remove(s.Id);continue;}
@@ -70,11 +88,14 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
     }
     Connection=Draft!=null&&Draft.Id>0?paths.Connection(Stairs.Find(x=>x.Id==Draft.Id)):Stairs.Count>0?paths.Connection(Stairs[Stairs.Count-1]):"";
    }
-  }catch(Exception e){Status=e is ImportedAssetException?"assets":"error";Mod.Log.Error(e,"Stair Builder command failed");}
+  }catch(Exception e){Status=e is WalkingTopologyException?"walkingShape":e is ImportedAssetException?"assets":"error";Mod.Log.Error(e,"Stair Builder command failed");}
  
  }catch{perf?.Fail();throw;}}
  }
- void Activate(){World.GetOrCreateSystemManaged<ToolSystem>().activeTool=World.GetOrCreateSystemManaged<StairTool>();}
+ void Activate(){
+  var tools=World.GetOrCreateSystemManaged<ToolSystem>();
+  if(!(tools.activeTool is StairTool))tools.activeTool=World.GetOrCreateSystemManaged<StairTool>();
+ }
  void Command(string value){
   if(value.StartsWith("panelPosition:",StringComparison.Ordinal)){
    var xy=value.Substring(14).Split(',');if(xy.Length==2&&float.TryParse(xy[0],NumberStyles.Float,CultureInfo.InvariantCulture,out var px)&&float.TryParse(xy[1],NumberStyles.Float,CultureInfo.InvariantCulture,out var py)&&Layout.Finite(px)&&Layout.Finite(py)){
@@ -89,6 +110,9 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
   if(value=="detailEdit"){int id=DetailId;DetailId=0;if(Stairs.Exists(s=>s.Id==id)){Open=true;Activate();SelectStair(id);}return;}
   if(value=="detailDelete"){int id=DetailId;DetailId=0;if(id>0&&Stairs.Exists(x=>x.Id==id)){RemoveStair(id);PlayStairSound(3);}return;}
   if(!Open)return;var parts=value.Split(':');
+  if(AutoBridgeCommand(value))return;
+  if(CurveEditingCommand(value))return;
+  if(CurvePrototypeCommand(value))return;
   if(DraggingWidth){if(parts[0]=="cancel")EndWidthDrag(true);return;}
   if(value.StartsWith("library:",StringComparison.Ordinal)){if(!GizmoHeld&&!DraggingWidth)LibraryCommand(value.Substring(8));return;}
   if(GizmoHeld&&parts[0]!="commit"&&parts[0]!="cancel")return;
@@ -99,11 +123,16 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
    case "moveWhole":MoveWhole();break;
    case "rotateLeft":RotateGroup(-90);break;
    case "rotateRight":RotateGroup(90);break;
-   case "view":appearanceView=parts.Length==2&&parts[1]=="appearance";break;
+   case "view":{
+    bool appearance=parts.Length==2&&parts[1]=="appearance";
+    if(appearanceView!=appearance){appearanceView=appearance;if(AiRouteReady)ShowAiView();}
+    break;
+   }
    case "gizmoMove":BeginGizmo(true);break;
    case "gizmoCopy":BeginGizmo(false);break;
-   case "new":Cancel();Activate();newStairPlacement=true;addObjects=addNetworks=addDirections=addAlignment=true;Draft=new Stair{Width=Width};HaveA=HaveB=false;ActivePoint=0;MovingPoint=0;PendingOffset=0;Status="start";break;
+   case "new":Cancel();Activate();newStairPlacement=true;addObjects=Mod.Options.SnapObjects;addNetworks=Mod.Options.SnapNetworks;addDirections=Mod.Options.SnapDirections;addAlignment=Mod.Options.SnapAlignment;Draft=new Stair{Width=Width};Draft.Points[0].Curved=curvePlacement;HaveA=HaveB=false;ActivePoint=0;MovingPoint=0;PendingOffset=0;Status="start";break;
    case "cancel":if(Draft!=null)PlayStairSound(4);if(!CancelAddedPoint()&&!CancelPointMove())Cancel();break;
+   case "snapAll":{bool snapEnabled=!(SnapObjects||SnapNetworks||SnapDirections||SnapAlignment||RightAngle);addObjects=addNetworks=addDirections=addAlignment=addRightAngle=snapEnabled;Mod.Options.SnapObjects=Mod.Options.SnapNetworks=Mod.Options.SnapDirections=Mod.Options.SnapAlignment=Mod.Options.RightAngle=Mod.Options.ShowSnapGuides=snapEnabled;Mod.Options.ApplyAndSave();snapGuide=null;}break;
    case "snapObjects":ToggleSnap(ref addObjects,SnapObjects,v=>Mod.Options.SnapObjects=v);break;
    case "snapNetworks":ToggleSnap(ref addNetworks,SnapNetworks,v=>Mod.Options.SnapNetworks=v);break;
    case "rightAngle":ToggleSnap(ref addRightAngle,RightAngle,v=>Mod.Options.RightAngle=v);snapGuide=null;break;
@@ -120,26 +149,26 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
    case "setHeight":if(parts.Length==2&&float.TryParse(parts[1],NumberStyles.Float,CultureInfo.InvariantCulture,out float valueHeight)&&Layout.Finite(valueHeight)&&Mathf.Abs(valueHeight)<=10000)SetHeight(valueHeight);break;
    case "selectPoint":if(parts.Length==3&&MovingPoint<0&&int.TryParse(parts[1],out int sid)&&int.TryParse(parts[2],out int index)){if(Draft==null)SelectStair(sid);if(Draft!=null&&Draft.Id==sid)SelectPoint(index);}break;
    case "hoverPoint":if(parts.Length==2&&int.TryParse(parts[1],out int hp))HoverPoint=hp;break;
-   case "addPoint":if(Draft!=null&&HaveA&&HaveB&&MovingPoint<0&&Draft.Points.Count<32){RecordEdit();pendingAddedPoint=Draft.Copy();newStairPlacement=false;beforePointMove=null;anchorPointMove=false;pointMoveOffset=Vector3.zero;DraggingPoint=false;dragCandidate=-1;SelectedSupport=-1;Draft.AutoLandings=true;Draft.Points.Add(Draft.Points[Draft.Points.Count-1].Copy());ActivePoint=MovingPoint=Draft.Points.Count-1;HaveB=false;surfaceOffset=0;heightReference=1;requestedHeight=Draft.Point(ActivePoint).y;placementHeight=requestedHeight;snapGuide=null;PlayStairSound(5);Rebuild();}break;
-   case "undoPoint":if(Draft!=null&&Draft.Points.Count>2&&MovingPoint<0){Draft.SuppressedSupports.RemoveWhere(key=>SupportPlan.RemovedWithLastPoint(key,Draft.Points.Count-1));SelectedSupport=-1;Draft.AddedSupports.RemoveAll(v=>v>=Draft.Points.Count-2);Draft.Points.RemoveAt(Draft.Points.Count-1);ActivePoint=Draft.Points.Count-1;MovingPoint=-1;HaveB=true;Rebuild();PlayStairSound(3);}break;
-   case "commit":Commit();break;
+   case "addPoint":if(Draft!=null&&HaveA&&HaveB&&MovingPoint<0&&Draft.Points.Count<32){RecordEdit();pendingAddedPoint=Draft.Copy();newStairPlacement=false;beforePointMove=null;anchorPointMove=false;pointMoveOffset=Vector3.zero;DraggingPoint=false;dragCandidate=-1;SelectedSupport=-1;Draft.AutoLandings=true;curveGuidePoint=null;selectedCurveHandle=selectedCurveSegment=-1;Draft.AppendPoint(NextCurve);ActivePoint=MovingPoint=Draft.Points.Count-1;HaveB=false;surfaceOffset=0;heightReference=1;requestedHeight=Draft.Point(ActivePoint).y;placementHeight=requestedHeight;snapGuide=null;PlayStairSound(5);Rebuild();}break;
+   case "undoPoint":if(Draft!=null&&Draft.Points.Count>2&&MovingPoint<0){Draft.SuppressedSupports.RemoveWhere(key=>SupportPlan.RemovedWithLastPoint(key,Draft.Points.Count-1));SelectedSupport=-1;Draft.AddedSupports.RemoveAll(v=>v>=Draft.Points.Count-2);Draft.Points.RemoveAt(Draft.Points.Count-1);Draft.Points[Draft.Points.Count-1].Curved=false;ActivePoint=Draft.Points.Count-1;MovingPoint=-1;HaveB=true;Rebuild();PlayStairSound(3);}break;
+   case "commit":if(aiMode)RequestAiCommit();else Commit();break;
    case "point":if(Draft!=null&&int.TryParse(parts[1],out var p)&&p>=0&&p<Draft.Points.Count)SelectPoint(p);break;
    case "move":BeginPointMove(ActivePoint);break;
    case "branch":BeginBranch();break;
    case "level":if(Draft!=null&&HaveA&&HaveB&&MovingPoint<0&&ActivePoint>0){Draft.LevelPoint(ActivePoint);Rebuild();}break;
    case "heightStep":if(parts.Length==2&&float.TryParse(parts[1],NumberStyles.Float,CultureInfo.InvariantCulture,out float step)&&(step==1f||step==.5f||step==.25f)){Mod.Options.HeightStep=step;Mod.Options.ApplyAndSave();}break;
-   case "solid":if(Draft!=null){Draft.Solid=!Draft.Solid;SelectedSupport=-1;PlayStairSound(5);Rebuild();}break;
-   case "railing":if(Draft!=null&&parts.Length==2&&int.TryParse(parts[1],out int rail)&&rail>=-1&&(rail<=5||rail==7||rail==8)){if(Draft.Railing==rail)break;Draft.Railing=rail;PlayStairSound(5);Rebuild();}break;
+   case "solid":if(Draft!=null&&!Draft.HasCurves){Draft.Solid=!Draft.Solid;SelectedSupport=-1;PlayStairSound(5);Rebuild();}break;
+   case "railing":if(Draft!=null&&parts.Length==2&&int.TryParse(parts[1],out int rail)&&rail>=-1&&(rail<=5||rail==7||rail==8||rail==9)){if(Draft.Railing==rail)break;Draft.Railing=rail;PlayStairSound(5);Rebuild();}break;
    case "deckColor":case "railColor":
     if(Draft!=null&&parts.Length==2&&int.TryParse(parts[1],out int rgb)&&rgb>=-1&&rgb<=0xffffff){
-     using(PerformanceLog.Begin("preview.color",Draft.Id,false)){if(parts[0]=="deckColor")Draft.DeckColor=rgb;else Draft.RailColor=rgb;preview?.Colors.Set(Draft.DeckColor,Draft.RailColor);}
+     using(PerformanceLog.Begin("preview.color",Draft.Id,false)){aiCommitRequested=false;if(parts[0]=="deckColor")Draft.DeckColor=rgb;else Draft.RailColor=rgb;preview?.Colors.Set(Draft.DeckColor,Draft.RailColor);if(Draft.HasCurves)Rebuild();else if(AiRouteReady)RememberAiChoice();}
     }break;
-   case "style":if(Draft!=null&&parts.Length==2&&int.TryParse(parts[1],out int style)&&style>=0&&style<=6){if(Draft.Style==style)break;Draft.Style=style;PlayStairSound(5);Rebuild();}break;
+   case "style":if(Draft!=null&&parts.Length==2&&int.TryParse(parts[1],out int style)&&style>=0&&style<=7){if(Draft.Style==style)break;Draft.Style=style;PlayStairSound(5);Rebuild();}break;
    case "ramp":if(Draft!=null){Draft.Ramp=!Draft.Ramp;SelectedSupport=-1;Draft.SuppressedSupports.Clear();PlayStairSound(5);Rebuild();}break;
    case "raise":Adjust(1);break;
    case "lower":Adjust(-1);break;
    case "width":if(parts.Length==2&&float.TryParse(parts[1],NumberStyles.Float,CultureInfo.InvariantCulture,out var w)&&Layout.Finite(w)&&!DraggingWidth)SetWidth(w);break;
-   case "delete":if(Draft!=null&&Draft.Id>0){int id=Draft.Id;var s=Stairs.Find(x=>x.Id==id);Cancel();if(s!=null){paths.Delete(s);Stairs.Remove(s);if(visuals.TryGetValue(id,out var v)){v.Dispose();visuals.Remove(id);}RefreshJunctions(s,null);PlayStairSound(3);Status="deleted";Mod.Log.Info("Deleted stair "+id);}}break;
+   case "delete":if(Draft!=null&&Draft.Id>0){RemoveStair(Draft.Id);PlayStairSound(3);Status="deleted";}break;
   }
   RecordEdit();
  }
@@ -156,7 +185,7 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
  void SetHeight(float value){if(Draft==null)return;ApplyHeightDelta(value-DisplayHeight);}
  internal void Adjust(float delta)=>ApplyHeightDelta(delta*Mod.Options.EffectiveHeightStep);
  void ApplyHeightDelta(float delta){
-  if(Draft==null)return;
+  if(Draft==null||aiMode)return;
   if(GroupPlacement){groupLift+=delta;PositionGroup();return;}
   if(heightReference!=0){SetCoordinateHeight(requestedHeight+delta,heightReference==2);return;}
   if(MovingPoint>=0&&HaveA)surfaceOffset+=delta;
@@ -168,6 +197,7 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
  }
  internal void Cursor(Vector3 ground,bool click,bool surfaceHit=false){
   if(Draft==null||MovingPoint<0)return;
+  if(AutoBridgeCursor(ground,click))return;
   if(GroupPlacement){CursorGroup(ground,click);return;}
   if(anchorPointMove){pointMoveOffset=Draft.Points[MovingPoint].Ground-ground;pointMoveOffset.y=0;anchorPointMove=false;}
   if(beforePointMove!=null&&!surfaceHit)ground+=pointMoveOffset;
@@ -180,6 +210,7 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
   if(heightReference!=0)placementHeight=heightReference==2?ground.y+requestedHeight:requestedHeight;
   else if((newStairPlacement||surfaceHit)&&HaveA)placementHeight=surfaceY+surfaceOffset;
   Draft.Points[MovingPoint].AtHeight(ground,placementHeight??(surfaceY+PendingOffset));
+  if(MovingPoint>0&&Draft.Points[MovingPoint-1].Curved&&beforePointMove==null){var cp=Draft.Points[MovingPoint-1];if(curveGuidePoint.HasValue){CurveSpan.SetGuide(cp,Draft.Point(MovingPoint-1),curveGuidePoint.Value,Draft.Point(MovingPoint));}else{cp.HandleOut=(Draft.Point(MovingPoint)-Draft.Point(MovingPoint-1))/3;cp.HandleIn=-cp.HandleOut;}}
   bool changed=(Draft.Point(MovingPoint)-prior).sqrMagnitude>.0001f;
   if(branchPlacement&&branchParent!=null){
    var edge=BranchPlan.EdgeStart(branchParent,branchOrigin,Draft.B);
@@ -189,10 +220,11 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
    if(toTarget.magnitude<=toEdge.magnitude+.6f){preview?.Dispose();preview=null;Status="branchSpace";return;}
   }
   if(!HaveA){Draft.GroundB=ground;}
+  if(click&&HaveA&&MovingPoint>0&&Draft.Points[MovingPoint-1].Curved&&beforePointMove==null&&!curveGuidePoint.HasValue){curveGuidePoint=Draft.Point(MovingPoint);PlayStairSound(1);Status="curveEndPoint";return;}
   if(click){
    PlayStairSound(HaveA?1:0);
    if(!HaveA){surfaceOffset=0;heightReference=0;placementHeight=Draft.A.y;Draft.Points[1].AtHeight(ground,placementHeight.Value);HaveA=true;ActivePoint=MovingPoint=1;Status="end";}
-   else {newStairPlacement=false;DraggingPoint=false;HaveB=true;MovingPoint=-1;placementHeight=null;beforePointMove=null;pendingAddedPoint=null;branchPlacement=false;Status="adjust";}
+   else {curveGuidePoint=null;newStairPlacement=false;DraggingPoint=false;HaveB=true;MovingPoint=-1;placementHeight=null;beforePointMove=null;pendingAddedPoint=null;branchPlacement=false;Status="adjust";}
    Rebuild();
   }else if(changed&&HaveA&&UnityEngine.Time.unscaledTime>=nextPreview){nextPreview=UnityEngine.Time.unscaledTime+.08f;Rebuild();}
  }
@@ -200,13 +232,15 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
  using(var perf=PerformanceLog.Begin("preview.rebuild",0,false)){try{
   previewReady=false;supportCandidate=-1;
   if(Draft==null||!HaveA)return;
+  if(aiMode&&aiPicked&&aiProposals.Count==0){preview?.Dispose();preview=null;Status=aiError;return;}
   // Keep the latest confirmed draft while drawing lightweight moving-point guides.
   // Never resurrect the saved original during a subsequent edit gesture.
-  if(MovingPoint>=0){if(Draft.Id>0&&visuals.TryGetValue(Draft.Id,out var original))original.Root.SetActive(false);Status=Draft.Solve(out _,out _,out _,out string movingReason)?"movingPoint":movingReason;return;}
+  if(MovingPoint>=0){if(Draft.Id>0&&visuals.TryGetValue(Draft.Id,out var original))original.Root.SetActive(false);Status=Draft.Solve(out _,out _,out _,out string movingReason)?MovingPoint>0&&Draft.Points[MovingPoint-1].Curved&&beforePointMove==null?(curveGuidePoint.HasValue?"curveEndPoint":"curveGuidePoint"):"movingPoint":movingReason;return;}
+  if(aiMode&&aiPicked){RebuildAiPreview();return;}
   if(Draft.Solve(out _,out _,out _,out string reason)){
    if(preview!=null&&previewDesign!=null&&previewRevision==geometryRevision&&SameRoute(previewDesign,Draft)&&previewDesign.SuppressedSupports.SetEquals(Draft.SuppressedSupports)){
     preview.Colors.Set(Draft.DeckColor,Draft.RailColor);preview.Root.SetActive(true);PreviewReuses++;
-   }else{ReplacePreview();}
+   }else{if(!ReplacePreview())return;}
    previewReady=true;RecordEdit();if(Draft.Id>0&&visuals.TryGetValue(Draft.Id,out var original))original.Root.SetActive(false);Status=beforePointMove!=null?"movingPoint":HaveB?"adjust":branchPlacement?"branchEnd":"end";}
   else {preview?.Dispose();preview=null;Status=reason;}
  
@@ -217,29 +251,11 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
   if(Draft==null)SelectStair(HoverStairId);
   if(Draft!=null){SelectedSupport=HoverSupport;Status=SelectedSupport>=0?"supportSelected":"adjust";}
  }
- void Commit(){
- using(var perf=PerformanceLog.Begin("commit",Draft?.Id??0,true)){try{
-  if(!CanCommit||MovingPoint>=0)return;
-  if(Draft.Id==0&&Stairs.Count>=10000){Status="limit";return;}
-  if(!paths.Available){Status="prefabs";return;}
-  var s=Draft.Copy();var old=s.Id>0?Stairs.Find(x=>x.Id==s.Id):null;
-  if(s.Id==0)s.Id=nextId;
-  // The validated preview already has final geometry. Keep ownership here until
-  // native creation succeeds, so a failed commit remains editable.
-  var visual=preview;
-  bool colorOnly=old!=null&&(old.DeckColor!=s.DeckColor||old.RailColor!=s.RailColor)&&SameRoute(old,s)&&old.SuppressedSupports.SetEquals(s.SuppressedSupports);
-  bool routeChanged=!colorOnly; // Pure tint edits retain the existing walking entities.
-  if(routeChanged)paths.Create(s,Stairs);
-  if(old!=null){if(routeChanged)paths.Delete(old);Stairs.Remove(old);visuals[old.Id].Dispose();visuals.Remove(old.Id);}else nextId++;
-  if(GizmoHeld){GizmoCommits++;ResetGizmo();}
-  ClearPreviewHistory();Stairs.Add(s);visuals[s.Id]=visual;preview=null;visual.Root.name="Stair Builder "+s.Id;PerformanceLog.Event("commit.previewReused",s.Id,1);Draft=null;HaveA=HaveB=false;MovingPoint=-1;
-  SelectedSupport=HoverSupport=HoverPoint=-1;HoverStairId=0;
-  if(!colorOnly)RefreshJunctions(old,s);PerformanceLog.Event("commit.success",s.Id,Stairs.Count);
-  PlayStairSound(2);Status=old==null?"created":"applied";Connection=colorOnly?paths.Connection(s):"linksPending";Mod.Log.Info("Committed stair "+s.Id+" renderers="+visual.RendererCount+" pickVertices="+visual.PickVertexCount+" width="+s.Width+" A="+s.A+" B="+s.B);
- 
- }catch{perf?.Fail();throw;}}
- }
  internal void Cancel(){
+  CancelPreviewJob();
+  ResetAutoBridge();
+  curveHandle=curveSegment=-1;curveBefore=null;nextCurveOverride=null;curveGuidePoint=null;selectedCurveHandle=selectedCurveSegment=-1;
+  curvePrototype?.Clear();
   ClearPreviewHistory();
   EndWidthDrag(true);ClearWidthHover();groupSource=null;selectCopyAfterPlacement=false;
   newStairPlacement=false;ResetAddedPointSnaps();
@@ -250,7 +266,7 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
   beforePointMove=null;pendingAddedPoint=null;editHistory.Clear();historyOwner=null;anchorPointMove=false;SelectedSupport=HoverSupport=HoverPoint=-1;HoverStairId=0;
  }
  internal void ToolStopped(){Cancel();Open=false;}
- internal void Shutdown(){ResetMoveIt();ResetBenchmark();Ready=false;Open=false;commands.Clear();ClearVisuals();renderer?.Dispose();renderer=null;PerformanceLog.Flush();}
+ internal void Shutdown(){curvePathUpgrades.Clear();ResetMoveIt();ResetBenchmark();Ready=false;Open=false;commands.Clear();ClearVisuals();renderer?.Dispose();renderer=null;PerformanceLog.Flush();}
  void ClearVisuals(){previewDesign=null;geometryRevision=previewRevision=PreviewReuses=0;ResetStreaming();ResetBulldozer();missingPaths.Clear();Cancel();foreach(var v in visuals.Values)v.Dispose();visuals.Clear();}
  protected override void OnDestroy(){Shutdown();base.OnDestroy();}
  protected override void OnGamePreload(Purpose purpose,GameMode mode){base.OnGamePreload(purpose,mode);Shutdown();Stairs.Clear();nextId=1;restore=false;}

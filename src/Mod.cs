@@ -5,10 +5,14 @@ using Unity.Entities;
 namespace StairBuilder {
 public sealed class Mod:IMod {
  internal static readonly Colossal.Logging.ILog Log=Colossal.Logging.LogManager.GetLogger("StairBuilder").SetShowsErrorsInUI(false);
- internal static Settings Options;Locale en,ko;
+ internal static Settings Options;
  public void OnLoad(UpdateSystem update){
+  // Avoid reopening the log for every message during asset streaming.
+  Log.keepStreamOpen=true;
   Options=new Settings(this);Colossal.IO.AssetDatabase.AssetDatabase.global.LoadSettings("StairBuilder",Options,new Settings(this));Options.RegisterKeyBindings();Options.RegisterInOptionsUI();
-  en=new Locale(false);ko=new Locale(true);GameManager.instance.localizationManager.AddSource("en-US",en);GameManager.instance.localizationManager.AddSource("ko-KR",ko);
+  Locale.Register();
+  update.UpdateBefore<CurvePrefabSystem,Game.Prefabs.PrefabInitializeSystem>(SystemUpdatePhase.PrefabUpdate);
+  update.UpdateBefore<CurveBeforeSerializeSystem,Game.Serialization.SerializerSystem>(SystemUpdatePhase.Serialize);
   update.UpdateAt<StairSystem>(SystemUpdatePhase.ToolUpdate);update.UpdateAt<StairTool>(SystemUpdatePhase.ToolUpdate);update.UpdateAt<StairUI>(SystemUpdatePhase.UIUpdate);
   World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Serialization.SerializerSystem>().SetDirty();
   BulldozerBridge.Install(this);SurfaceBridge.Install(this);
@@ -17,7 +21,7 @@ public sealed class Mod:IMod {
  public void OnDispose(){
   MoveItBridge.Dispose();SurfaceBridge.Dispose();BulldozerBridge.Dispose();
   var w=World.DefaultGameObjectInjectionWorld;if(w!=null&&w.IsCreated)w.GetExistingSystemManaged<StairSystem>()?.Shutdown();
-  Options?.UnregisterInOptionsUI();if(en!=null)GameManager.instance.localizationManager.RemoveSource("en-US",en);if(ko!=null)GameManager.instance.localizationManager.RemoveSource("ko-KR",ko);
+  Options?.UnregisterInOptionsUI();Locale.Unregister();
  }
 }
 }
