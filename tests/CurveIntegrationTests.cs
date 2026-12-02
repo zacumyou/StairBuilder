@@ -10,6 +10,10 @@ static class CurveIntegrationTests {
   var s=new Stair{Id=1,Style=7,GroundB=new Vector3(0,0,20),Area=new Entity{Index=4,Version=1}};
   s.Points[0].Curved=true;s.Points[0].HandleOut=new Vector3(8,0,6);s.Points[0].HandleIn=new Vector3(8,0,-6);
   Check(RoutePlan.Build(s,out var plan,out _)&&plan.Curves.Count==1&&plan.Runs.Count==0,"native span instead of chord");
+  var fan=s.Copy();fan.Width=6;fan.EndWidth=8;
+  Check(RoutePlan.Build(fan,out var fanRoute,out _)&&fanRoute.Curves[0].Source.FinishWidth==8,"native curved deck receives taper");
+  var corridor=WalkingPlan.Build(fanRoute,6).Areas[0].Outline;int mid=corridor.Length/2;
+  Check(Mathf.Abs(Vector3.Distance(corridor[0],corridor[corridor.Length-1])-5.4f)<.001f&&Mathf.Abs(Vector3.Distance(corridor[mid-1],corridor[mid])-7.4f)<.001f,"curved walking boundaries follow both endpoints");
   var c=plan.Curves[0];Check(c.At(0)==s.A&&c.At(1)==s.B,"endpoints");
   var walk=WalkingPlan.Build(plan,s.Width);Check(walk.Areas.Count==1&&walk.Junctions.Count==0,"one curve polygon and no internal locations");Check(walk.Areas[0].Outline.Length>4&&walk.Areas[0].Outline.Length<60&&CurveWalking.Simple(walk.Areas[0].Outline),"simplified simple curve boundary");
   Console.WriteLine("Single curved span: areas="+walk.Areas.Count+" boundaryNodes="+walk.Areas[0].Outline.Length+" internalLocations="+walk.Junctions.Count);

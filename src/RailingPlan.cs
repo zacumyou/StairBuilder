@@ -18,6 +18,7 @@ internal sealed class RailingPlan {
  static Vector3 Port(RoutePlan.Pad pad,Vector3 direction)=>pad.Center+direction*pad.ConnectionDistance;
  // Intersection of this passage's side with the inset platform perimeter.
  internal static Vector3 Mouth(RoutePlan.Pad pad,Vector3 direction,Vector3 side){
+  if(pad.WidthDelta!=0)return Port(pad,direction)+side;
   var right=Vector3.Cross(Vector3.up,pad.Forward);
   float x=Vector3.Dot(side,right),z=Vector3.Dot(side,pad.Forward);
   float dx=Vector3.Dot(direction,right),dz=Vector3.Dot(direction,pad.Forward);
@@ -56,7 +57,15 @@ internal sealed class RailingPlan {
      float first=(-extent-start)/travel,last=(extent-start)/travel;
      if(first>last){float tmp=first;first=last;last=tmp;}lo=Mathf.Max(lo,first);hi=Mathf.Min(hi,last);return hi>lo+.000001f;
     }
-    bool inside=Slab(Vector3.Dot(a,right),Vector3.Dot(delta,right),pad.Width*.5f-Inset)&&Slab(Vector3.Dot(a,pad.Forward),Vector3.Dot(delta,pad.Forward),pad.Length*.5f+.01f)&&Slab(a.y,delta.y,.04f);
+    float x=Vector3.Dot(a,right),dx=Vector3.Dot(delta,right),z=Vector3.Dot(a,pad.Forward),dz=Vector3.Dot(delta,pad.Forward);
+    float slope=pad.WidthDelta/(2*pad.Length);
+    bool WithinSide(float sign){
+     float offset=sign*x-slope*z-pad.Width*.5f+Inset,travel=sign*dx-slope*dz;
+     if(Mathf.Abs(travel)<.000001f)return offset<0;
+     if(travel>0)hi=Mathf.Min(hi,-offset/travel);else lo=Mathf.Max(lo,-offset/travel);
+     return hi>lo+.000001f;
+    }
+    bool inside=WithinSide(-1)&&WithinSide(1)&&Slab(Vector3.Dot(a,pad.Forward),Vector3.Dot(delta,pad.Forward),pad.Length*.5f+.01f)&&Slab(a.y,delta.y,.04f);
     if(!inside){remaining.Add(bar);continue;}
     if(lo>.00001f)remaining.Add(new Bar{A=bar.A,B=Vector3.Lerp(bar.A,bar.B,lo)});
     if(hi<.99999f)remaining.Add(new Bar{A=Vector3.Lerp(bar.A,bar.B,hi),B=bar.B});
@@ -69,18 +78,25 @@ internal sealed class RailingPlan {
   foreach(var run in plan.Runs){
    var forward=run.B-run.A;forward.y=0;forward.Normalize();var right=Vector3.Cross(Vector3.up,forward);
    foreach(int sign in new[]{-1,1}){
-    var side=right*(sign*half);
+    var side=right*(sign*(run.WidthAt(0,width)*.5f-Inset));
+    var endSide=right*(sign*(run.WidthAt(1,width)*.5f-Inset));
     var last=Anchor(plan,run.A,forward,side);
-    if(run.Ramp||continuous){result.Add(last,Anchor(plan,run.B,-forward,side),true);continue;}
+    if(run.Ramp||continuous){result.Add(last,Anchor(plan,run.B,-forward,endSide),true);continue;}
     foreach(int step in Layout.Posts(run.Steps)){
-     var p=run.A+side+forward*((step+.5f)*run.Tread)+Vector3.up*((step+1)*run.Rise);
+     var p=run.A+Vector3.Lerp(side,endSide,(step+.5f)/run.Steps)+forward*((step+.5f)*run.Tread)+Vector3.up*((step+1)*run.Rise);
      result.Add(last,p);last=p;
     }
-    result.Add(last,Anchor(plan,run.B,-forward,side));
+    result.Add(last,Anchor(plan,run.B,-forward,endSide));
    }
   }
   foreach(var pad in plan.Pads){
    var right=Vector3.Cross(Vector3.up,pad.Forward);
+   half=(pad.PassageWidth==0?width:pad.PassageWidth)*.5f-Inset;
+   if(pad.WidthDelta!=0){
+    var along=pad.Forward*(pad.Length*.5f);
+    foreach(int sign in new[]{-1,1})result.Add(pad.Center-along+right*(sign*(half-pad.WidthDelta*.25f)),pad.Center+along+right*(sign*(half+pad.WidthDelta*.25f)),true);
+    continue;
+   }
    var corners=new[]{pad.Center-right*(pad.Width*.5f-Inset)-pad.Forward*(pad.Length*.5f-Inset),pad.Center+right*(pad.Width*.5f-Inset)-pad.Forward*(pad.Length*.5f-Inset),pad.Center+right*(pad.Width*.5f-Inset)+pad.Forward*(pad.Length*.5f-Inset),pad.Center-right*(pad.Width*.5f-Inset)+pad.Forward*(pad.Length*.5f-Inset)};
    var outward=new[]{-pad.Forward,right,pad.Forward,-right};
    for(int edge=0;edge<4;edge++){
@@ -108,7 +124,8 @@ internal sealed class RailingPlan {
    foreach(var da in a.Openings)foreach(var db in b.Openings){
     if(Vector3.Dot(da,db)>-.999f||!Same(Port(a,da),Port(b,db)))continue;
     foreach(int sign in new[]{-1,1}){
-     var side=Vector3.Cross(Vector3.up,da)*(half*sign);
+     float passage=a.SupportId<100?(a.PassageWidth==0?width:a.PassageWidth):a.WidthAt(Vector3.Dot(da,a.Forward)*a.Length*.5f);
+     var side=Vector3.Cross(Vector3.up,da)*((passage*.5f-Inset)*sign);
      result.Add(Mouth(a,da,side),Mouth(b,db,side),true);
     }
    }

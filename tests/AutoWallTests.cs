@@ -21,6 +21,8 @@ static class AutoWallTests {
     for(int i=1;i<s.Points.Count;i++)Check(reverse?s.Point(i).y<=s.Point(i-1).y+.001:s.Point(i).y>=s.Point(i-1).y-.001,"monotone elevation");
    }
   }
+  var tapered=AutoWallPlan.Build(new Stair{Width=6,EndWidth=8},a,b,normal,scene,0,out _);
+  Check(tapered.Count>0&&tapered.TrueForAll(p=>p.Stair.Width==6&&p.Stair.FinishWidth==8),"AI wall stair keeps end widths");
   var checkStair=AutoWallPlan.Build(new Stair(),a,b,normal,scene,0,out _)[0].Stair;
   RoutePlan.Build(checkStair,out var cached,out _);RoutePlan.Build(checkStair,out var reused,out _);Check(object.ReferenceEquals(cached,reused),"straight wall route cached");
   checkStair.Points[1].Offset+=.1f;RoutePlan.Build(checkStair,out var changed,out _);Check(!object.ReferenceEquals(cached,changed),"wall route cache invalidated after edit");

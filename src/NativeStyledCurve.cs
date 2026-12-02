@@ -29,7 +29,9 @@ internal sealed class NativeCurveLibrary:IDisposable {
  internal NativeCurveLibrary(StairRenderer renderer,PrefabSystem prefabs,EntityManager em){this.renderer=renderer;this.prefabs=prefabs;this.em=em;}
  internal void Attach(Visual owner,Stair s,CurveSpan span){
   string key=s.Style+"_"+s.EffectiveRailing+"_"+s.Width.ToString("R",CultureInfo.InvariantCulture)+"_"+s.DeckColor+"_"+s.RailColor+(span.Source==null?"":"_profile_"+span.SourceLength.ToString("R",CultureInfo.InvariantCulture)+"_"+(span.D.y-span.A.y).ToString("R",CultureInfo.InvariantCulture)+"_"+s.Ramp+"_"+s.AutoLandings+"_v"+(span.B.y-span.A.y).ToString("R",CultureInfo.InvariantCulture)+"_"+(span.C.y-span.A.y).ToString("R",CultureInfo.InvariantCulture));
-  if(!cache.TryGetValue(key,out var entry)){entry=new Entry{Key=key,Style=s.Copy(),Profile=span.Source,Length=span.Source==null?8:span.SourceLength,Requested=Time.unscaledTime};cache.Add(key,entry);}
+  float wa=span.WidthA==0?s.Width:span.WidthA,wb=span.WidthB==0?wa:span.WidthB;
+  if(wa!=s.Width||wb!=wa)key+="_width_"+wa.ToString("R",CultureInfo.InvariantCulture)+"_"+wb.ToString("R",CultureInfo.InvariantCulture);
+  if(!cache.TryGetValue(key,out var entry)){entry=new Entry{Key=key,Style=s.Copy(),Profile=span.Source,Length=span.Source==null?8:span.SourceLength,Requested=Time.unscaledTime};entry.Style.Width=wa;cache.Add(key,entry);}
   entry.Users++;var view=new NativeStyledCurve(owner,span,entry,em,prefabs);views.Add(view);owner.Curves.Add(view);view.AddPicking(s.Width);view.Tick();
  }
  IEnumerator<int> preparation;Entry preparing;int preparingFirst;
@@ -119,7 +121,7 @@ internal sealed class NativeCurveLibrary:IDisposable {
 internal sealed class NativeStyledCurve:IDisposable {
  readonly Visual owner;readonly CurveSpan local;readonly NativeCurveLibrary.Entry entry;readonly EntityManager em;readonly PrefabSystem prefabs;
  Entity entity;bool hidden;Vector3 lastOrigin;Quaternion lastRotation;internal bool Disposed,Ready;internal string Error=>entry.Error;
- internal NativeStyledCurve(Visual owner,CurveSpan curve,NativeCurveLibrary.Entry entry,EntityManager em,PrefabSystem prefabs){this.owner=owner;this.entry=entry;this.em=em;this.prefabs=prefabs;local=new CurveSpan{A=curve.A-owner.Origin,B=curve.B-owner.Origin,C=curve.C-owner.Origin,D=curve.D-owner.Origin,Profile=curve.Profile,Source=curve.Source,SourceLength=curve.SourceLength};}
+ internal NativeStyledCurve(Visual owner,CurveSpan curve,NativeCurveLibrary.Entry entry,EntityManager em,PrefabSystem prefabs){this.owner=owner;this.entry=entry;this.em=em;this.prefabs=prefabs;local=new CurveSpan{A=curve.A-owner.Origin,B=curve.B-owner.Origin,C=curve.C-owner.Origin,D=curve.D-owner.Origin,Profile=curve.Profile,Source=curve.Source,WidthA=curve.WidthA,WidthB=curve.WidthB,SourceLength=curve.SourceLength};}
  internal bool Needs(NativeCurveLibrary.Entry candidate)=>!Disposed&&ReferenceEquals(entry,candidate)&&owner.Root!=null&&owner.Root.activeSelf;
  internal void Tick(){
   if(Disposed||entry.Error!=null)return;
@@ -139,7 +141,7 @@ internal sealed class NativeStyledCurve:IDisposable {
  }
  internal void AddPicking(float width){
   int count=Math.Min(256,local.Samples);var v=new List<Vector3>();var ii=new List<int>();
-  for(int i=0;i<=count;i++){float t=i/(float)count;var p=local.SurfaceAt(t);var right=Vector3.Cross(Vector3.up,local.FlatDirection(t))*(width*.5f);v.Add(p-right);v.Add(p+right);if(i>0){int k=i*2;ii.AddRange(new[]{k-2,k-1,k+1,k-2,k+1,k});}}
+  for(int i=0;i<=count;i++){float t=i/(float)count;var p=local.SurfaceAt(t);var right=Vector3.Cross(Vector3.up,local.FlatDirection(t))*(local.WidthAt(t,width)*.5f);v.Add(p-right);v.Add(p+right);if(i>0){int k=i*2;ii.AddRange(new[]{k-2,k-1,k+1,k-2,k+1,k});}}
   var b=new Bounds(v[0],Vector3.zero);foreach(var p in v)b.Encapsulate(p);b.Expand(.02f);
   var geometry=new Visual.PickGeometry{Vertices=v.ToArray(),Indices=ii.ToArray(),Bounds=b};owner.PickChunks.Add(new Visual.PickChunk{Bounds=b,Inverse=Matrix4x4.identity,Geometry=geometry,Support=-1});owner.PickVertexCount+=v.Count;
   if(owner.PickChunks.Count==1)owner.InstanceBounds=b;else owner.InstanceBounds.Encapsulate(b);

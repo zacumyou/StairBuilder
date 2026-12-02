@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "Cầu thang mới",
+  "StairBuilder.pointWidth": "Chiều rộng tại điểm",
   "StairBuilder.width": "Chiều rộng cầu thang",
   "StairBuilder.startPoint": "Điểm đầu",
   "StairBuilder.endPoint": "Điểm cuối",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "Hạ độ cao",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Hạ độ cao",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Hạ độ cao",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Khoảng bắt dính (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Khoảng cách để một điểm bắt dính vào đường căn chỉnh hoặc mép đường.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Lập nhật chẩn đoán hiệu suất",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Đánh giá chi phí xây dựng, lựa chọn và bảo trì. Tóm lại mỗi 10 giây; quay khoảng 24 MB. Chỉ cho phép khi đo.",
   "StairBuilder.addSupport": "Thêm hỗ trợ ở đây",

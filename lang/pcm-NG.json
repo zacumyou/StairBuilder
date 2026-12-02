@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "Build new stairs",
+  "StairBuilder.pointWidth": "Width for dis point",
   "StairBuilder.width": "Full width of stairs",
   "StairBuilder.startPoint": "Start point",
   "StairBuilder.endPoint": "End point",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "Bring am down",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Bring am down",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Bring am down",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Snap distance (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "How near one point need to dey before e go join the guide line or road edge.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Record performance log",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Measure how long building, selection and upkeep take. Write summary every 10 seconds and switch log at about 24 MB. Turn am on only when you dey measure.",
   "StairBuilder.addSupport": "Add support here",

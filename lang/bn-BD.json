@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "নতুন সিঁড়ি",
+  "StairBuilder.pointWidth": "বিন্দুর প্রস্থ",
   "StairBuilder.width": "সিঁড়ির প্রস্থ",
   "StairBuilder.startPoint": "শুরু",
   "StairBuilder.endPoint": "শেষ",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "উচ্চতা কমান",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "উচ্চতা কমান",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "উচ্চতা কমান",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "স্ন্যাপ দূরত্ব (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "যে দূরত্বে একটি বিন্দু নির্দেশক রেখা বা রাস্তার প্রান্তে আটকে যায়।",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "পারফরম্যান্স ডায়াগনস্টিক লগিং",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "বিল্ড, নির্বাচন এবং রক্ষণাবেক্ষণ খরচ পরিমাপ করুন। প্রতি 10 সেকেন্ডে সংক্ষিপ্তসার করুন; প্রায় 24 MB ঘূর্ণন করুন। শুধুমাত্র পরিমাপের সময় সক্ষম করুন।",
   "StairBuilder.addSupport": "এখানে সমর্থন যোগ করুন",

@@ -6,7 +6,8 @@ namespace StairBuilder {
 internal static class AutoBridgePlan {
  internal sealed class Obstacle { internal Vector3 Min,Max; }
  internal sealed class Road { internal Vector3 A,B; internal float Radius; }
- internal sealed class Scene { internal readonly List<Obstacle> Obstacles=new List<Obstacle>(); internal readonly List<Road> Roads=new List<Road>(); internal readonly List<Road> NearbyRoads=new List<Road>();
+ internal sealed class Scene {
+  internal float ScannedWidth; internal readonly List<Obstacle> Obstacles=new List<Obstacle>(); internal readonly List<Road> Roads=new List<Road>(); internal readonly List<Road> NearbyRoads=new List<Road>();
   internal readonly List<Obstacle> NearbyBuildings=new List<Obstacle>();
   internal List<Road> RoadsAlong(Vector3 a,Vector3 b,float margin){
    if(Roads.Count<16)return Roads;
@@ -39,35 +40,35 @@ internal static class AutoBridgePlan {
   var side=Vector3.Cross(cross/span,Vector3.up);float baseY=Mathf.Max(a.y,b.y);
   // Include nearby elevated road surfaces; the clearance is measured below the slab allowance.
   // Nearby elevated roads do not force the entire bridge above every road level.
-  int index=0;
+  float maxWidth=source.MaxWidth;int index=0;
   foreach(int sign in new[]{1,-1})foreach(float tread in new[]{.30f,.36f,.42f}){
    if(only>=0&&index++!=only)continue;
    float deck=baseY+clearance+.65f;Stair candidate=null;RoutePlan route=null;bool valid=false;
    for(int pass=0;pass<3;pass++){
     float rise=Mathf.Max(deck-a.y,deck-b.y);int n=Math.Max(1,(int)Math.Round(rise/.17f));
-    float length=n*tread+((n-1)/15)*1.5f+source.Width*.5f;
+    float length=n*tread+((n-1)/15)*1.5f+maxWidth*.5f;
     length=Mathf.Min(length,100f);
     int stepsA=Math.Max(1,(int)Math.Round((deck-a.y)/.17f)),stepsB=Math.Max(1,(int)Math.Round((deck-b.y)/.17f));
     bool balanced=ShortTail(stepsA)||ShortTail(stepsB);
     var c=a+side*(length*sign);var d=b+side*(length*sign);c.y=d.y=deck;
-    candidate=new Stair{Width=source.Width,Style=source.Style,Railing=source.Railing,DeckColor=source.DeckColor,RailColor=source.RailColor,AutoLandings=!balanced};
+    candidate=new Stair{Width=source.Width,EndWidth=source.EndWidth,Style=source.Style,Railing=source.Railing,DeckColor=source.DeckColor,RailColor=source.RailColor,AutoLandings=!balanced};
     var points=new List<Vector3>{a,c,d,b};
     if(balanced){
-     points=BalancedApproach(a,c,source.Width);
-     var other=BalancedApproach(b,d,source.Width);other.Reverse();points.AddRange(other);
+     points=BalancedApproach(a,c,maxWidth);
+     var other=BalancedApproach(b,d,maxWidth);other.Reverse();points.AddRange(other);
     }
     candidate.Points.Clear();foreach(var p in points){float ground=scene.Terrain(p);if(!Layout.Finite(ground))return found;var point=new StairPoint();point.AtHeight(new Vector3(p.x,ground,p.z),p.y);candidate.Points.Add(point);}
     float required=baseY+clearance+.65f;
-    var deckRoads=scene.RoadsAlong(c,d,source.Width*.5f);
-    int samples=Mathf.CeilToInt(span);for(int i=0;i<=samples;i++){var p=Vector3.Lerp(c,d,i/(float)samples);required=Mathf.Max(required,scene.Terrain(p)+clearance+.65f);foreach(var road in deckRoads)if(DistanceXZ(p,road.A,road.B)<road.Radius+source.Width*.5f)required=Mathf.Max(required,Mathf.Max(road.A.y,road.B.y)+clearance+.65f);}
+    var deckRoads=scene.RoadsAlong(c,d,maxWidth*.5f);
+    int samples=Mathf.CeilToInt(span);for(int i=0;i<=samples;i++){var p=Vector3.Lerp(c,d,i/(float)samples);required=Mathf.Max(required,scene.Terrain(p)+clearance+.65f);foreach(var road in deckRoads)if(DistanceXZ(p,road.A,road.B)<road.Radius+maxWidth*.5f)required=Mathf.Max(required,Mathf.Max(road.A.y,road.B.y)+clearance+.65f);}
     if(required>deck+.02f&&pass<2&&required-Mathf.Min(a.y,b.y)<=30){deck=required;continue;}
     valid=RoutePlan.Build(candidate,out route,out _);break;
    }
    if(!valid||candidate==null||route==null){report?.Invoke("side="+sign+" tread="+tread+" rejected: layout/height convergence deck="+deck);continue;}
    float score=0;bool nearBuildings=false;bool blocked=false;string rejection="";
    // Actual trimmed flights and landings, rather than the untrimmed waypoint slopes.
-   foreach(var run in route.Runs)if(!Clear(run.A,run.B,candidate.Width,scene,clearance,ref score,ref nearBuildings,out rejection)){blocked=true;break;}
-   if(!blocked)foreach(var pad in route.Pads)if(!Clear(pad.Center-pad.Forward*pad.Length*.5f,pad.Center+pad.Forward*pad.Length*.5f,pad.Width,scene,clearance,ref score,ref nearBuildings,out rejection)){blocked=true;break;}
+   foreach(var run in route.Runs)if(!Clear(run.A,run.B,Mathf.Max(run.WidthA,run.WidthB),scene,clearance,ref score,ref nearBuildings,out rejection)){blocked=true;break;}
+   if(!blocked)foreach(var pad in route.Pads)if(!Clear(pad.Center-pad.Forward*pad.Length*.5f,pad.Center+pad.Forward*pad.Length*.5f,pad.Width+Mathf.Abs(pad.WidthDelta)*.5f,scene,clearance,ref score,ref nearBuildings,out rejection)){blocked=true;break;}
    if(blocked){report?.Invoke("side="+sign+" tread="+tread+" rejected: "+rejection);continue;}
    // Never put the auto-generated span piers in the road corridor. Corner supports remain when outside it.
    if(!deferSupports)foreach(var pier in SupportPlan.Build(route,candidate.Width,scene.Terrain,null,candidate.Style>=4,candidate.Style,candidate.Ramp,candidate))

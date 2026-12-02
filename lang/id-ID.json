@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "Tangga baru",
+  "StairBuilder.pointWidth": "Lebar titik",
   "StairBuilder.width": "Lebar tangga",
   "StairBuilder.startPoint": "Awal",
   "StairBuilder.endPoint": "Akhir",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "Turunkan elevasi",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Turunkan elevasi",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Turunkan elevasi",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Jarak pengaitan (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Jarak saat titik melekat pada garis panduan atau tepi jalan.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Logging diagnostik kinerja",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Mengukur biaya konstruksi, pemilihan dan pemeliharaan. Ringkas setiap 10 detik; putar sekitar 24 MB. Hanya memungkinkan saat pengukuran.",
   "StairBuilder.addSupport": "Tambahkan dukungan di sini",

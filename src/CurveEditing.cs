@@ -53,7 +53,7 @@ public partial class StairSystem {
  }
  internal bool AdjustCurveHandle(float direction){
   if(Draft==null||GroupPlacement||GizmoHeld||MovingPoint>=0||selectedCurveHandle<0||selectedCurveSegment!=SelectedCurveSegment||!Draft.Points[selectedCurveSegment].Curved)return false;
-  RecordEdit();var p=Draft.Points[selectedCurveSegment];float delta=direction*Mod.Options.HeightStep;if(selectedCurveHandle==0)p.VerticalOut=Mathf.Clamp(p.VerticalOut+delta,-30,30);else p.VerticalIn=Mathf.Clamp(p.VerticalIn+delta,-30,30);if(curveHandle<0){Rebuild();RecordEdit();}return true;
+  RecordEdit();var p=Draft.Points[selectedCurveSegment];float delta=direction*Mod.Options.EffectiveHeightStep;if(selectedCurveHandle==0)p.VerticalOut=Mathf.Clamp(p.VerticalOut+delta,-30,30);else p.VerticalIn=Mathf.Clamp(p.VerticalIn+delta,-30,30);if(curveHandle<0){Rebuild();RecordEdit();}return true;
  }
  void DrawCurveHandles(){
   if(Draft==null||GroupPlacement||GizmoHeld)return;

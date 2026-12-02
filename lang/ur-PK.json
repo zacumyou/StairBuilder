@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "نئی سیڑھی",
+  "StairBuilder.pointWidth": "نقطے کی چوڑائی",
   "StairBuilder.width": "سیڑھی کی چوڑائی",
   "StairBuilder.startPoint": "آغاز",
   "StairBuilder.endPoint": "اختتام",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "اونچائی کم کریں",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "اونچائی کم کریں",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "اونچائی کم کریں",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "جوڑنے کا فاصلہ (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "وہ فاصلہ جس پر نقطہ رہنما لکیر یا سڑک کے کنارے سے جڑ جاتا ہے۔",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "کارکردگی کا تشخیصی ریکارڈنگ",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "تعمیر، انتخاب اور بحالی کے اخراجات کی پیمائش کریں۔ ہر 10 سیکنڈ میں خلاصہ کریں۔ تقریبا 24 ایم بی گھومیں۔ صرف پیماہی کے دوران فعال کریں۔",
   "StairBuilder.addSupport": "یہاں معاونت شامل کریں",

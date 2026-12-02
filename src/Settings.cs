@@ -23,8 +23,27 @@ public sealed class Settings:ModSetting {
  [SettingsUIHidden] public bool ShowSnapGuides{get;set;}=true;
  [SettingsUIHidden] public bool RightAngle{get;set;}
  [SettingsUIHidden] public float HeightStep{get;set;}=1f;
- internal float EffectiveHeightStep=>HeightStep==.5f||HeightStep==.25f?HeightStep:1f;
- [SettingsUIHidden] public float SnapRadius{get;set;}=.75f;
+ internal const float MinHeightStep=.01f,MaxHeightStep=10000f;
+ static readonly float[] fineSteps={.01f,.1f,.25f,.5f,1f};
+ internal static bool ValidHeightStep(float step)=>step>=MinHeightStep&&step<=MaxHeightStep;
+ internal float NextHeightStep(bool increase){
+  var current=EffectiveHeightStep;
+  if(increase){
+   foreach(var step in fineSteps)if(step>current)return step;
+   return System.Math.Min(MaxHeightStep,(float)System.Math.Floor(current)+1);
+  }
+  if(current>1f)return (float)System.Math.Ceiling(current)-1;
+  for(int i=fineSteps.Length-1;i>=0;i--)if(fineSteps[i]<current)return fineSteps[i];
+  return MinHeightStep;
+ }
+ internal void SetHeightStep(float step){
+  if(!ValidHeightStep(step))return;
+  float value=(float)System.Math.Round((decimal)step,2,System.MidpointRounding.AwayFromZero);
+  if(HeightStep==value)return;
+  HeightStep=value;ApplyAndSave();
+ }
+ internal float EffectiveHeightStep=>ValidHeightStep(HeightStep)?HeightStep:1f;
+ [SettingsUISection("General"),SettingsUISlider(min=.1f,max=4f,step=.05f,unit="floatTwoFractions")] public float SnapRadius{get;set;}=.75f;
  [SettingsUISection("General")] public bool PerformanceLogging{get;set;}
  string language="auto";
  [SettingsUISection("General")]

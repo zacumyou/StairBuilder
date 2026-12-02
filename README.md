@@ -1,6 +1,8 @@
 # Stair Builder
 
-Version **0.9.63**. A Cities: Skylines II code mod for customizable stairs and ramps.
+Version **0.9.64**. A Cities: Skylines II code mod for customizable stairs and ramps.
+
+Set the overall width from 1 to 32 m, or select individual points to taper a staircase or widen a landing.
 
 - [Download on Paradox Mods](https://mods.paradoxplaza.com/mods/166123/Windows)
 - [English guide](docs/description.en.md)

@@ -32,26 +32,26 @@ internal static class SupportPlan {
  }
  // Project onto the existing derived deck, without rebuilding route geometry.
  internal static bool TryManual(RoutePlan route,Stair stair,Vector3 target,Func<Vector3,float> terrain,out Pier pier){
-  pier=null;float best=float.PositiveInfinity;Vector3 surface=default,forward=default;float depth=0;
+  pier=null;float best=float.PositiveInfinity;Vector3 surface=default,forward=default;float depth=0,bearing=stair.Width;
   foreach(var pad in route.Pads){
    float along=Mathf.Clamp(Vector3.Dot(target-pad.Center,pad.Forward),-pad.Length*.5f,pad.Length*.5f);
    var p=pad.Center+pad.Forward*along;float score=(p-target).sqrMagnitude;
-   if(score<best){best=score;surface=p;forward=pad.Forward;depth=stair.Style>=4?(stair.Style>=6?.515f:.32f)+.015f:(stair.Ramp?.32f+(stair.Style==1||stair.Style==3?.18f:0):PadThickness(route,pad,stair.Style))-.012f;}
+   if(score<best){best=score;surface=p;bearing=pad.SupportId<100?pad.PassageWidth:pad.WidthAt(along);forward=pad.Forward;depth=stair.Style>=4?(stair.Style>=6?.515f:.32f)+.015f:(stair.Ramp?.32f+(stair.Style==1||stair.Style==3?.18f:0):PadThickness(route,pad,stair.Style))-.012f;}
   }
   foreach(var run in route.Runs){
    var delta=run.B-run.A;float t=Mathf.Clamp01(Vector3.Dot(target-run.A,delta)/delta.sqrMagnitude);var p=run.A+delta*t;float score=(p-target).sqrMagnitude;
-   if(score<best){best=score;surface=p;forward=delta;
+   if(score<best){best=score;surface=p;bearing=run.WidthAt(t,stair.Width);forward=delta;
     float cosine=new Vector2(delta.x,delta.z).magnitude/delta.magnitude;
     depth=stair.Style>=4?(stair.Style>=6?.515f:.32f)/cosine+.015f:run.Ramp?(.32f+(stair.Style==1||stair.Style==3?.18f:0))*cosine-.012f:(.15f+(stair.Style==1||stair.Style==3?.18f:0))*run.Rise/.17f-.015f;
    }
   }
-  foreach(var curve in route.Curves){int count=curve.Samples;for(int i=0;i<=count;i++){float t=i/(float)count;var p=curve.SurfaceAt(t);float score=(p-target).sqrMagnitude;if(score<best){best=score;surface=p;forward=curve.Direction(t);depth=stair.Style>=4?(stair.Style>=6?.515f:.32f)+.015f:.32f+(stair.Style==1||stair.Style==3?.18f:0);}}}
+  foreach(var curve in route.Curves){int count=curve.Samples;for(int i=0;i<=count;i++){float t=i/(float)count;var p=curve.SurfaceAt(t);float score=(p-target).sqrMagnitude;if(score<best){best=score;surface=p;bearing=curve.WidthAt(t,stair.Width);forward=curve.Direction(t);depth=stair.Style>=4?(stair.Style>=6?.515f:.32f)+.015f:.32f+(stair.Style==1||stair.Style==3?.18f:0);}}}
   if(!Layout.Finite(best)||forward.sqrMagnitude<.0001f)return false;
   var top=surface-Vector3.up*depth;float ground=terrain(top);
   foreach(float x in new[]{-.36f,.36f})foreach(float z in new[]{-.4f,.4f})ground=Mathf.Min(ground,terrain(top+new Vector3(x,0,z)));
   if(top.y-ground<.55f)return false;
   var up=Vector3.Cross(forward.normalized,Vector3.Cross(Vector3.up,forward).normalized);
-  pier=new Pier{Top=top,Forward=forward,Up=up,Width=stair.Width*.8f,Bottom=ground-.20f};return true;
+  pier=new Pier{Top=top,Forward=forward,Up=up,Width=bearing*.8f,Bottom=ground-.20f};return true;
  }
  internal static List<Pier> Build(RoutePlan route,float width,Func<Vector3,float> terrain,ISet<int> hidden=null,bool steel=false,int style=0,bool rampDeck=false,Stair stair=null){
   var result=new List<Pier>();
@@ -82,7 +82,7 @@ internal static class SupportPlan {
    // Use the same slab depth as the renderer, including the surface clearance.
    void At(int slot,float distance){
     Add(pad.SupportId*1000+slot,pad.Center+pad.Forward*distance+Vector3.up*(steel?-beamDepth-.015f:-(ramp?.32f+extra:PadThickness(route,pad,style))-.003f+.015f),
-     pad.Forward,Mathf.Min(width,pad.Width)*.8f,slot==0);
+     pad.Forward,(pad.SupportId<100||pad.PassageWidth==0?Mathf.Min(pad.PassageWidth==0?width:pad.PassageWidth,pad.Width):pad.WidthAt(distance))*.8f,slot==0);
    }
    At(0,0);
    int half=Mathf.CeilToInt(pad.Length*.5f/spacing);
@@ -100,10 +100,10 @@ internal static class SupportPlan {
    for(int i=0;i<bays;i++){
     float t=(i+.5f)/bays;
     Add(1000000+run.SupportId*1000+i,Vector3.Lerp(run.A,run.B,t)+(steel?Vector3.up*(-beamDepth/(horizontal.magnitude/delta.magnitude)-.015f):run.Ramp?(Quaternion.LookRotation(delta)*Vector3.up)*(-.32f-extra+.015f)-Vector3.up*.003f:Vector3.up*(-(.15f+extra)*run.Rise/.17f+.015f)),
-     delta,width*.8f);
+     delta,run.WidthAt(t,width)*.8f);
    }
   }
-  foreach(var curve in route.Curves){int count=Math.Max(1,Math.Min(512,(int)Math.Ceiling(curve.Length/spacing)));for(int i=0;i<count;i++){float t=(i+.5f)/count;Add(1500000+curve.Segment*1000+i,curve.SurfaceAt(t)-Vector3.up*(steel?beamDepth+.015f:.32f+extra),curve.Direction(t),width*.8f);}}
+  foreach(var curve in route.Curves){int count=Math.Max(1,Math.Min(512,(int)Math.Ceiling(curve.Length/spacing)));for(int i=0;i<count;i++){float t=(i+.5f)/count;Add(1500000+curve.Segment*1000+i,curve.SurfaceAt(t)-Vector3.up*(steel?beamDepth+.015f:.32f+extra),curve.Direction(t),curve.WidthAt(t,width)*.8f);}}
   // Remove after spacing resolution so a deleted pier is not immediately replaced
   // by a candidate that used to be suppressed for being too close.
   if(hidden!=null)result.RemoveAll(p=>hidden.Contains(p.Key));

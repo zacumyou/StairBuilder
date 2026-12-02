@@ -85,7 +85,7 @@ import networkIcon from './icons/network.svg';
 
 const h=(type,props,...children)=>React.createElement(type,props&&props.className?{...props,className:props.className.split(' ').map(x=>styles[x]||x).join(' ')}:props,...children);
 
-const defaults={loadingAnchor:'',preparing:false,autoBridge:'',curveEditing:'',curvePrototype:'',panelPosition:'',canUndo:false,canRedo:false,supportAction:'',pointAction:'',floatingActions:'',templateLength:0,templateDate:'',templateTest:'',templates:'',canStoreTemplate:false,groupPlacement:false,widthHandle:'',open:false,haveA:false,ready:false,draft:false,canCommit:false,editing:false,width:2,point:0,pointCount:2,selectedOffset:0,moving:-1,count:0,offsetA:0,offsetB:0,status:'select',connection:'',guide:'',dimensions:'',snapDirections:true,snapAlignment:true,showSnapGuides:true,snapRadius:.75,heightStep:1,ramp:false,style:0,rightAngle:false,guideId:0,guideCount:0,hoverPoint:-1,selectedSupport:-1,hiddenSupports:0,canBranch:false,detailId:0,detailWidth:2,snapObjects:false,snapNetworks:false,absoluteHeight:false,worldHeight:0,groundHeight:0,gentle:false,solid:false,railing:-1,deckColor:-1,railColor:-1};
+const defaults={loadingAnchor:'',preparing:false,autoBridge:'',curveEditing:'',curvePrototype:'',panelPosition:'',canUndo:false,canRedo:false,supportAction:'',pointAction:'',floatingActions:'',templateLength:0,templateDate:'',templateTest:'',templates:'',canStoreTemplate:false,groupPlacement:false,widthHandle:'',open:false,haveA:false,ready:false,draft:false,canCommit:false,editing:false,minWidth:2,maxWidth:2,selectedWidth:2,detailEndWidth:2,width:2,point:0,pointCount:2,selectedOffset:0,moving:-1,count:0,offsetA:0,offsetB:0,status:'select',connection:'',guide:'',dimensions:'',snapDirections:true,snapAlignment:true,showSnapGuides:true,heightStep:1,ramp:false,style:0,rightAngle:false,guideId:0,guideCount:0,hoverPoint:-1,selectedSupport:-1,hiddenSupports:0,canBranch:false,detailId:0,detailWidth:2,snapObjects:false,snapNetworks:false,absoluteHeight:false,worldHeight:0,groundHeight:0,gentle:false,solid:false,railing:-1,deckColor:-1,railColor:-1};
 
 const bindings=Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,bindValue('StairBuilder',k,v)]));
 
@@ -264,6 +264,22 @@ function App(){
  React.useEffect(()=>send('view:'+tab),[tab,s.draft]);
  const {translate}=useLocalization();const t=k=>translate('StairBuilder.'+k,k);
 
+ const formatWidths=(a,b)=>Number(a).toFixed(1)+(a===b?'':'–'+Number(b).toFixed(1))+' m';
+ const mixedWidth=s.minWidth!==s.maxWidth;
+ const widthNumber=(label,command,value,placeholder)=>h('input',{key:command+'/'+value+'/'+(placeholder||''),type:'number',min:1,max:32,step:.1,
+  className:'heightInput',defaultValue:value,placeholder,'aria-label':label,onFocus:e=>e.target.select(),onBlur:e=>{
+   const input=e.target,raw=input.value.trim(),number=Number(raw);input.value=value;
+   if(raw&&Number.isFinite(number)&&number!==value)send(command+':'+Math.min(32,Math.max(1,number)));
+  },onKeyDown:e=>{e.stopPropagation();if(e.key==='Escape')e.target.value=value;if(e.key==='Escape'||e.key==='Enter')e.target.blur();}});
+ const heightStep=Number(s.heightStep.toFixed(2));
+ const pointWidthControl=()=>{
+  const value=Number(s.selectedWidth.toFixed(1)),label=t('pointWidth');
+  const command='pointWidth:'+s.point,shift='shiftPointWidth:'+s.point;
+  return h('div',{className:'pointWidth'},h('span',null,glyph('width'),label),
+   h('div',{className:'heightControl',dir:'ltr'},iconButton(label+' −',shift+':-1','minus',value<=1),
+    h('span',{className:'value'},widthNumber(label,command,value),h('small',null,' m')),
+    iconButton(label+' +',shift+':1','plus',value>=32)));
+ };
  const button=(label,command,iconName,extra='',disabled=false)=>h('button',{className:'button '+extra,disabled,onClick:()=>send(command),'aria-label':label,title:label},iconName?glyph(iconName):null,label?h('span',null,label):null);
 
  const iconButton=(label,command,name,disabled=false)=>h('button',{className:'button iconButton'+(disabled?' disabledAction':''),disabled,'aria-disabled':disabled,onClick:()=>{if(!disabled)send(command);},'aria-label':label,title:label,style:undefined},glyph(name));
@@ -278,7 +294,7 @@ function App(){
  const actionPosition=floatingPosition(anchor,viewport,saveOpen);
  const floating=actionPosition?h('div',{className:'objectActions',style:actionPosition},
   h('div',{className:'objectActionBar'},
-   (s.open?s.editing:s.detailId>0)?h(Tooltip,{tooltip:t('copy')},h('button',{className:'objectAction',onClick:()=>{setSaveOpen(false);send(s.open?'copy':'detailCopy');},'aria-label':t('copy')},glyph('copy'))):null,
+   (s.open?s.editing:s.detailId>0)?h(Tooltip,{tooltip:t('copy')},h('button',{className:'objectAction',onClick:()=>{setSaveOpen(false);send(s.open?'copy':'detailCopy:'+s.detailId);},'aria-label':t('copy')},glyph('copy'))):null,
    h(Tooltip,{tooltip:t('storeTemplate')},h('button',{className:'objectAction'+(saveOpen?' selected':''),onClick:()=>{send('uiSound');if(!s.open)send('detailEdit');setLibraryOpen(false);setSaveOpen(!saveOpen);},'aria-label':t('storeTemplate'),'aria-expanded':saveOpen},glyph('saveTemplate'))),
    h(Tooltip,{tooltip:t('moveWhole')},h('button',{className:'objectAction',onClick:()=>{setSaveOpen(false);send(s.open?'moveWhole':'detailMove');},'aria-label':t('moveWhole')},glyph('move')))),
   saveOpen&&s.canStoreTemplate?h('div',{className:'objectSave',onKeyDownCapture:e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();setSaveOpen(false);}}},h('div',{className:'objectSaveHeading'},h('strong',null,t('storeTemplate')),h('button',{className:'objectAction',onClick:()=>{send('uiSound');setSaveOpen(false);},'aria-label':t('cancel')},glyph('close'))),h(TemplatePanel,{s,t,saveOnly:true,onSaved:()=>setSaveOpen(false)})):null):null;
@@ -286,7 +302,7 @@ function App(){
 
   h('div',{className:'header',onMouseDown:panelPosition.start},h('div',{className:'title'},glyph('stairs'),h('strong',null,'Stair Builder')),iconButton(t('cancel'),'detailClose','close')),
 
-  h('div',{className:'body'},h('div',{className:'sectionTitle'},glyph('width'),t('width')+' / ',h('bdi',{dir:'ltr'},Number(s.detailWidth).toFixed(1)+' m')),h('div',{className:'pointActions'},button(t('edit'),'detailEdit','move','primary'),button(t('delete'),'detailDelete','trash','danger')))
+  h('div',{className:'body'},h('div',{className:'sectionTitle'},glyph('width'),t('width')+' / ',h('bdi',{dir:'ltr'},formatWidths(s.detailWidth,s.detailEndWidth))),h('div',{className:'pointActions'},button(t('edit'),'detailEdit','move','primary'),button(t('delete'),'detailDelete','trash','danger')))
 
  )):null;
 
@@ -337,9 +353,11 @@ function App(){
     s.groupPlacement?h('div',{className:'pointActions'},button(t('rotateLeft'),'rotateLeft','rotateLeft','quiet'),button(t('rotateRight'),'rotateRight','rotateRight','quiet')):null,
 
     (!libraryOpen&&(!s.draft||tab==='layout'))?h(React.Fragment,null,
-    h('div',{className:'sectionTitle'},glyph('width'),t('width')+' · ',h('bdi',{dir:'ltr'},Number(s.width).toFixed(1)+' m')),
-
-    h('div',{className:'segments'},[1,2,3,4,6,8].map(w=>h('button',{key:w,dir:'ltr',className:'segment'+(s.width===w?' selected':''),'aria-pressed':s.width===w,onClick:()=>send('width:'+w)},w+' m'))),
+    h('div',{className:'sectionTitle'},glyph('width'),t('width')),
+    h('div',{className:'heightControl wholeWidth',dir:'ltr'},
+     iconButton(t('width')+' −','shiftWidth:-1','minus',s.minWidth<=1),
+     h('span',{className:'value'},widthNumber(t('width'),'width',mixedWidth?'':s.width,mixedWidth?Number(s.minWidth.toFixed(1))+'–'+Number(s.maxWidth.toFixed(1)):undefined),h('small',null,' m')),
+     iconButton(t('width')+' +','shiftWidth:1','plus',s.maxWidth>=32)),
 
     s.draft&&!JSON.parse(s.autoBridge||'{}').active?h('div',{className:'segments'},[false,true].map(value=>h('button',{key:String(value),className:'segment'+(s.ramp===value?' selected':''),'aria-pressed':s.ramp===value,onClick:()=>{if(s.ramp!==value)send('ramp');}},t(value?'ramp':'stairs')))):null,
 
@@ -348,12 +366,22 @@ function App(){
 
      h(Scrollable,{className:'points',vertical:true,trackVisibility:'scrollable',style:{height:Math.min(168,s.pointCount*38+2)+'rem'}},h('div',{className:'pointList',role:'group','aria-label':t('waypoint')},Array.from({length:s.pointCount},(_,i)=>h('button',{key:i,className:'point'+(s.point===i?' selected':''),'aria-pressed':s.point===i,disabled:s.moving>=0,onClick:()=>send('point:'+i)},i===0?glyph('start'):i===s.pointCount-1?glyph('end'):glyph('move'),h('span',null,i===0?t('startPoint'):i===s.pointCount-1?t('endPoint'):t('waypoint')+' '+(i+1)))))),
 
-     [['absoluteElevation','worldHeight','absoluteValue'],['relativeElevation','groundHeight','relativeValue']].map(([label,key,command])=>h('div',{key},
+     !s.groupPlacement&&s.moving<0?pointWidthControl():null,
+
+     [['absoluteElevation','worldHeight','absoluteValue','absoluteStep'],['relativeElevation','groundHeight','relativeValue','relativeStep']].map(([label,key,command,increment])=>h('div',{key},
       h('div',{className:'sectionTitle heightLabel'},h('span',{className:'heightLabelText'},glyph('height'),t(label)),key==='groundHeight'?h('button',{className:'zeroHeight',disabled:Math.abs(s.groundHeight)<.001,onClick:()=>send('relativeValue:0'),title:t('groundZero'),'aria-label':t('groundZero')},glyph('zero')):null),
-      h('div',{className:'heightControl'},iconButton(t('lower'),command+':'+(s[key]-s.heightStep),'minus'),
-       h('span',{className:'value',dir:'ltr'},h('input',{key:s.point+':'+s[key],type:'number',className:'heightInput',defaultValue:Number(s[key].toFixed(2)),step:s.heightStep,'aria-label':t(label),onFocus:e=>e.target.select(),onBlur:e=>{const v=e.target.value.trim();if(v!==''&&Number.isFinite(Number(v)))send(command+':'+Number(v));else e.target.value=s[key];},onKeyDown:e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();e.target.blur();}if(e.key==='Escape'){e.preventDefault();e.target.value=s[key];e.target.blur();}}}),h('small',null,' m')),
-       iconButton(t('raise'),command+':'+(s[key]+s.heightStep),'plus')))),
-     h('div',{className:'snapRadius'},h('span',null,t('heightStep')),h('div',{className:'segments'},[1,.5,.25].map(step=>h('button',{key:step,dir:'ltr','aria-label':t('heightStep')+' '+step+' m','aria-pressed':s.heightStep===step,className:'segment'+(s.heightStep===step?' selected':''),onClick:()=>send('heightStep:'+step)},step+' m')))),
+      h('div',{className:'heightControl'},iconButton(t('lower'),increment+':-1','minus'),
+       h('span',{className:'value',dir:'ltr'},h('input',{key:s.point+':'+s[key],type:'number',className:'heightInput',defaultValue:Number(s[key].toFixed(2)),step:heightStep,'aria-label':t(label),onFocus:e=>e.target.select(),onBlur:e=>{const v=e.target.value.trim();if(v!==''&&Number.isFinite(Number(v)))send(command+':'+Number(v));else e.target.value=s[key];},onKeyDown:e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();e.target.blur();}if(e.key==='Escape'){e.preventDefault();e.target.value=s[key];e.target.blur();}}}),h('small',null,' m')),
+       iconButton(t('raise'),increment+':1','plus')))),
+     h('div',{className:'heightSteps'},h('span',null,t('heightStep')),
+      h('div',{className:'heightControl',dir:'ltr'},
+       iconButton(t('heightStep')+' −','heightStepChange:-1','minus',heightStep<=.01),
+       h('span',{className:'value'},h('input',{key:heightStep,type:'number',min:.01,max:10000,step:.01,
+        className:'heightInput',defaultValue:heightStep,'aria-label':t('heightStep'),onFocus:e=>e.target.select(),
+        onBlur:e=>{const input=e.target,raw=input.value.trim(),value=Number(raw);input.value=heightStep;
+         if(raw&&Number.isFinite(value)&&value>=.01&&value<=10000&&value!==heightStep)send('heightStep:'+value);},
+        onKeyDown:e=>{e.stopPropagation();if(e.key==='Escape')e.target.value=heightStep;if(e.key==='Escape'||e.key==='Enter')e.target.blur();}}),h('small',null,' m')),
+       iconButton(t('heightStep')+' +','heightStepChange:1','plus',heightStep>=10000))),
 
      s.moving<0&&s.point>0?button(t('level'),'level','width','quiet wide'):null,
 
@@ -391,7 +419,12 @@ function App(){
    ),
 
    s.draft&&!libraryOpen?h('div',{className:'footer'},
-    h('div',{className:'snapDock'},h('button',{className:'snapIcon snapMaster'+((s.snapObjects||s.snapNetworks||s.snapDirections||s.snapAlignment||s.rightAngle)?' enabled':''),onClick:()=>send('snapAll'),'aria-pressed':s.snapObjects||s.snapNetworks||s.snapDirections||s.snapAlignment||s.rightAngle,title:t('snapAll'),'aria-label':t('snapAll')},h('img',{className:'icon',src:nativeSnapAll,alt:''})),['snapObjects','snapNetworks','snapDirections','snapAlignment','rightAngle','showSnapGuides'].map((key,i)=>h(Tooltip,{key,tooltip:t(key)},h('button',{className:'snapIcon'+(s[key]?' enabled':''),onClick:()=>send(key),'aria-label':t(key),'aria-pressed':s[key]},snapGlyph(key)))),h('div',{className:'snapStepper',title:t('snapRadius')},h('button',{disabled:s.snapRadius<=.25,onClick:()=>send('snapRadius:'+Math.max(.25,Math.round((s.snapRadius-.25)*100)/100)),'aria-label':t('snapRadius')+' '+t('lower')},glyph('minus')),h('span',{dir:'ltr'},Number(s.snapRadius.toFixed(2))+' m'),h('button',{disabled:s.snapRadius>=4,onClick:()=>send('snapRadius:'+Math.min(4,Math.round((s.snapRadius+.25)*100)/100)),'aria-label':t('snapRadius')+' '+t('raise')},glyph('plus')))),
+    h('div',{className:'snapDock'},
+     h('button',{className:'snapIcon snapMaster'+((s.snapObjects||s.snapNetworks||s.snapDirections||s.snapAlignment||s.rightAngle)?' enabled':''),onClick:()=>send('snapAll'),'aria-pressed':s.snapObjects||s.snapNetworks||s.snapDirections||s.snapAlignment||s.rightAngle,title:t('snapAll'),'aria-label':t('snapAll')},h('img',{className:'icon',src:nativeSnapAll,alt:''})),
+     h('span',{className:'snapDivider','aria-hidden':true}),
+     ['snapObjects','snapNetworks','snapDirections','snapAlignment','rightAngle','showSnapGuides'].map(key=>
+      h('div',{key,className:'snapSlot'},h(Tooltip,{tooltip:t(key)},
+       h('button',{className:'snapIcon'+(s[key]?' enabled':''),onClick:()=>send(key),'aria-label':t(key),'aria-pressed':s[key]},snapGlyph(key)))))),
 
     h('div',{className:'actions'},button(t(s.editing?'apply':'create'),'commit','check','primary',!s.canCommit),iconButton(t('cancel'),'cancel','close'),s.editing?iconButton(t('delete'),'delete','trash'):null)
 

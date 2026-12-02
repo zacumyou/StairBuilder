@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "Sabon matakala",
+  "StairBuilder.pointWidth": "Faɗin wurin",
   "StairBuilder.width": "Faɗin matakala",
   "StairBuilder.startPoint": "Farawa",
   "StairBuilder.endPoint": "Ƙarshe",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "Rage tsayi",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Rage tsayi",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Rage tsayi",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Nisan daidaitawa (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Tazarar da maki zai manne wa layin jagora ko gefen hanya.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Ƙididdigar bincike na aikin",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Auna gina, zabin da kuma tabbatarwa halin kaka. Summarize kowane 10 seconds; juya game da 24 MB. Enable kawai a lokacin da auna.",
   "StairBuilder.addSupport": "Ƙara goyon baya a nan",

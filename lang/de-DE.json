@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "Neue Treppe",
+  "StairBuilder.pointWidth": "Breite am Punkt",
   "StairBuilder.width": "Treppenbreite",
   "StairBuilder.startPoint": "Startpunkt",
   "StairBuilder.endPoint": "Endpunkt",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "Höhe verringern",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Höhe verringern",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Höhe verringern",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Einrastabstand (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Abstand, bei dem ein Punkt an einer Hilfslinie oder am Straßenrand einrastet.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Leistungsdiagnostische Logging",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Messen Sie die Baukosten, Auswahl- und Wartungskosten. Zusammenfassen Sie alle 10 Sekunden; drehen Sie ca. 24 MB um. Nur während der Messung aktivieren.",
   "StairBuilder.addSupport": "Fügen Sie hier Unterstützung hinzu",

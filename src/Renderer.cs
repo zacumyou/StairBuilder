@@ -184,7 +184,7 @@ internal sealed partial class StairRenderer:IDisposable {
    var splitMeshes=new Dictionary<Mesh,Mesh>();
    
    int lodCount=3;
-   int moduleWidth=Mathf.Clamp(Mathf.CeilToInt(stair.Width),2,4);float widthScale=(float)stair.Width/moduleWidth;
+   int moduleWidth=Mathf.Clamp(Mathf.CeilToInt(stair.Width),2,4);
    string prefix=stair.Style==7?"CSKRStairRailway":stair.Style==6?"CSKRStairFootbridge":stair.Style==5?"CSKRStairWood":stair.Style==4?"CSKRStairSteel":stair.Style==2?"CSKRStairOld":stair.Style==1||stair.Style==3?"CSKRStairModern":"CSKRStair";
    var lods=new LOD[coarse?1:lodCount];
    var axis=Quaternion.Euler(0,180,0);
@@ -194,7 +194,7 @@ internal sealed partial class StairRenderer:IDisposable {
    var levelRailing=far&&railKind!=9?RailingPlan.Build(plan,stair.Width,true,4f).OpenJunctions(junctionPads):railing;
  yield return 0;{
     var parts=new List<MeshBatch.Part>();bool railSurface=false;
-    void Add(string name,Vector3 p,Quaternion rotation,Vector3 scale,bool step=false,int support=-1,float shear=0,float endCut=0,float curbStart=0,float curbEnd=0){
+    void Add(string name,Vector3 p,Quaternion rotation,Vector3 scale,bool step=false,int support=-1,float shear=0,float endCut=0,float curbStart=0,float curbEnd=0,float taper=0,bool bakeWidth=false){
      if(far&&(name.EndsWith("Grip")||name.EndsWith("Clamp")||name.EndsWith("Gusset")||name.EndsWith("Brace")||name=="CSKRStairSteelEnd"||name=="CSKRStairSteelFoot"||name=="CSKRStairSteelHead"))return;
      string moduleKey=name+":"+lod;
      LoadModule(name,lod);
@@ -204,9 +204,11 @@ internal sealed partial class StairRenderer:IDisposable {
      // GeometryAsset normals/tangents use game-specific packed formats. Keep them intact.
      Mesh display=source;int variation=(name.StartsWith("CSKRStairOldStep")||name.StartsWith("CSKRStairRailwayStep"))?Mathf.Abs(Mathf.RoundToInt(p.y/.17f))%7:0;var phase=new Vector2(.137f,0)*variation;
      bool oldConcrete=name.StartsWith("CSKRStairOld")&&(name.Contains("Step")||name.Contains("Slab"));
-     var uvScale=oldConcrete?scale*(5f/1.2f):scale;
+     // Reuse metric UV variants over a taper. The physical widths remain exact.
+     var uvSize=scale;if(taper!=0)uvSize.x=Mathf.Max(.125f,Mathf.Round(uvSize.x*8f)/8f);
+     var uvScale=oldConcrete?uvSize*(5f/1.2f):uvSize;
      if(!far&&!pickOnly&&(name.Contains("Step")||name.Contains("Slab")||name.EndsWith("Rail")||name=="CSKRStairRailwayGrip"||name.EndsWith("Beam")||name.EndsWith("Column")||name.EndsWith("Brace")||name.StartsWith("CSKRStairGlassRoof"))&&((scale-Vector3.one).sqrMagnitude>.000001f||variation>0||oldConcrete)){
-      string key=name+":"+lod+":"+variation+":"+Array.IndexOf(pieces,source)+":"+scale.x.ToString("R",System.Globalization.CultureInfo.InvariantCulture)+":"+scale.y.ToString("R",System.Globalization.CultureInfo.InvariantCulture)+":"+scale.z.ToString("R",System.Globalization.CultureInfo.InvariantCulture);
+      string key=name+":"+lod+":"+variation+":"+Array.IndexOf(pieces,source)+":"+uvSize.x.ToString("R",System.Globalization.CultureInfo.InvariantCulture)+":"+scale.y.ToString("R",System.Globalization.CultureInfo.InvariantCulture)+":"+scale.z.ToString("R",System.Globalization.CultureInfo.InvariantCulture);
       if(!scaledMeshes.TryGetValue(key,out display)){using(PerformanceLog.Begin("mesh.uv",stair.Id))display=shared.Get(result,"uv:"+key,()=>ScaledModuleUV.Create(source,uvScale,phase));scaledMeshes.Add(key,display);}
      }
      if(Mathf.Abs(shear)>.00001f){var input=display;display=shared.Get(result,"shear:"+input.GetInstanceID()+":"+shear.ToString("R",CultureInfo.InvariantCulture),()=>PanelShear.Create(input,shear));}
@@ -222,17 +224,24 @@ internal sealed partial class StairRenderer:IDisposable {
       built.subMeshCount=2;built.SetTriangles(sides,0);built.SetTriangles(tops,1);return built;});splitMeshes.Add(display,split);}
       display=split;subset=new[]{subset[0],clean[0]};
      }
-     if(!pickOnly)parts.Add(new MeshBatch.Part{Mesh=display,Materials=subset,Position=p,Rotation=rotation*axis,Scale=scale,Rail=railSurface});
+     // Bake lateral scale so neighboring treads can share a translation-only render batch.
+     var partScale=scale;
+     if(taper!=0||bakeWidth){
+      var input=display;float factor=scale.x;partScale.x=1;
+      string key="taper:"+input.GetInstanceID()+":"+factor.ToString("R",CultureInfo.InvariantCulture)+":"+taper.ToString("R",CultureInfo.InvariantCulture);
+      display=shared.Get(result,key,()=>PanelShear.Taper(input,factor,taper));
+     }
+     if(!pickOnly)parts.Add(new MeshBatch.Part{Mesh=display,Materials=subset,Position=p,Rotation=rotation*axis,Scale=partScale,Rail=railSurface});
      if(lod==0&&picking==null){
       // Immutable source triangles are shared; only per-module transforms/bounds vary.
-      bool deformed=curbCut||Mathf.Abs(endCut)>.00001f||Mathf.Abs(shear)>.00001f;var pickSource=deformed?display:source;
+      bool deformed=bakeWidth||taper!=0||curbCut||Mathf.Abs(endCut)>.00001f||Mathf.Abs(shear)>.00001f;var pickSource=deformed?display:source;
       Visual.PickGeometry geometry;
       if(deformed)geometry=shared.Pick(pickSource);
       else if(!pickSources.TryGetValue(pickSource,out geometry)){
        geometry=new Visual.PickGeometry{Vertices=pickSource.vertices,Indices=pickSource.triangles,Bounds=pickSource.bounds};
        pickSources.Add(pickSource,geometry);
       }
-      var matrix=Matrix4x4.TRS(p,rotation*axis,scale);var box=geometry.Bounds;
+      var matrix=Matrix4x4.TRS(p,rotation*axis,partScale);var box=geometry.Bounds;
       var bounds=new Bounds(matrix.MultiplyPoint3x4(box.center),Vector3.zero);
       for(int corner=0;corner<8;corner++)bounds.Encapsulate(matrix.MultiplyPoint3x4(box.center+Vector3.Scale(box.extents,new Vector3((corner&1)==0?-1:1,(corner&2)==0?-1:1,(corner&4)==0?-1:1))));
       // Conservative broad phase: transformed float bounds must not reject an edge hit.
@@ -245,42 +254,46 @@ internal sealed partial class StairRenderer:IDisposable {
     }
     string railPrefix=railKind==9?"CSKRStairRailway":railKind==8?"CSKRStairFootbridge":railKind==7?"CSKRStairWood":railKind==2?"CSKRStairModern":railKind==3?"CSKRStairOld":railKind==4?"CSKRStairSteel":"CSKRStair";
     void Rail(Vector3 a,Vector3 b){if((b-a).sqrMagnitude<.0001f)return;Add(railPrefix+"Rail",a,Quaternion.LookRotation(b-a),new Vector3(1,1,(b-a).magnitude));}
-    void Box(string boxPrefix,Vector3 top,Vector3 forward,float width,float length,float depth,int support=-1){
+    float Taper(float start,float end,float moduleLength)=>(end-start)/(start*moduleLength);
+    void Box(string boxPrefix,Vector3 top,Vector3 forward,float width,float length,float depth,int support=-1,float widthDelta=0){
      if(depth<=.005f)return;
      float sourceDepth=boxPrefix=="CSKRStairModern"?.50f:(boxPrefix=="CSKRStairFootbridge"||boxPrefix=="CSKRStairRailway")?.25f:.32f,scaleY=depth/sourceDepth;
-     Add(boxPrefix+"Slab"+moduleWidth+"m",top-Vector3.up*(.17f*scaleY),Quaternion.LookRotation(forward),new Vector3(width/moduleWidth,scaleY,length/.3f),true,support);
+     Add(boxPrefix+"Slab"+moduleWidth+"m",top-Vector3.up*(.17f*scaleY),Quaternion.LookRotation(forward),new Vector3(width/moduleWidth,scaleY,length/.3f),true,support,taper:Taper(width,width+widthDelta,.3f));
     }
-    void Fill(Vector3 a,Vector3 b,float width){
+    void Fill(Vector3 a,Vector3 b,float wa,float wb){
      var delta=b-a;var forward=delta;forward.y=0;float length=forward.magnitude;if(length<.005f)return;forward/=length;var right=Vector3.Cross(Vector3.up,forward);
      int cells=Math.Max(1,Mathf.CeilToInt(length/.5f));
      for(int i=0;i<cells;i++){
       var start=Vector3.Lerp(a,b,(float)i/cells);var end=Vector3.Lerp(a,b,(float)(i+1)/cells);float bottom=float.PositiveInfinity;
+      float width=Mathf.Lerp(wa,wb,(float)i/cells),endWidth=Mathf.Lerp(wa,wb,(float)(i+1)/cells);
       foreach(float t in new[]{0f,.5f,1f})foreach(float x in new[]{-.5f,0f,.5f}){
-       var p=Vector3.Lerp(start,end,t)+right*(width*x);bottom=Mathf.Min(bottom,Game.Simulation.TerrainUtils.SampleHeight(ref heightData,(Unity.Mathematics.float3)p));
+       var p=Vector3.Lerp(start,end,t)+right*(Mathf.Lerp(width,endWidth,t)*x);bottom=Mathf.Min(bottom,Game.Simulation.TerrainUtils.SampleHeight(ref heightData,(Unity.Mathematics.float3)p));
       }
       float top=Mathf.Min(start.y,end.y)-.015f;bottom-=.20f;
-      Box(stair.Style==4||stair.Style==5?"CSKRStair":prefix,new Vector3(start.x,top,start.z)-forward*.003f,forward,width-.004f,length/cells+.006f,top-bottom);
+      Box(stair.Style==4||stair.Style==5?"CSKRStair":prefix,new Vector3(start.x,top,start.z)-forward*.003f,forward,width-.004f,length/cells+.006f,top-bottom,widthDelta:endWidth-width);
      }
     }
     if(stair.Solid){
      foreach(var run in plan.Runs){
-      if(run.Ramp)Fill(run.A,run.B,stair.Width);
-      else {var forward=run.B-run.A;forward.y=0;forward.Normalize();for(int i=0;i<run.Steps;i++){var a=run.A+forward*(i*run.Tread)+Vector3.up*((i+1)*run.Rise);Fill(a,a+forward*run.Tread,stair.Width);}}
+      if(run.Ramp)Fill(run.A,run.B,run.WidthAt(0,stair.Width),run.WidthAt(1,stair.Width));
+      else {var forward=run.B-run.A;forward.y=0;forward.Normalize();for(int i=0;i<run.Steps;i++){var a=run.A+forward*(i*run.Tread)+Vector3.up*((i+1)*run.Rise);Fill(a,a+forward*run.Tread,run.WidthAt((float)i/run.Steps,stair.Width),run.WidthAt((float)(i+1)/run.Steps,stair.Width));}}
      }
-     foreach(var pad in plan.Pads)Fill(pad.Center-pad.Forward*pad.Length*.5f,pad.Center+pad.Forward*pad.Length*.5f,pad.Width);
+     foreach(var pad in plan.Pads)Fill(pad.Center-pad.Forward*pad.Length*.5f,pad.Center+pad.Forward*pad.Length*.5f,pad.Width-pad.WidthDelta*.5f,pad.Width+pad.WidthDelta*.5f);
     }
     foreach(var run in plan.Runs){
      yield return 0;
+     float W(float fraction)=>run.WidthAt(fraction,stair.Width);
      if(run.Ramp||far){var direction=run.B-run.A;var tilt=Quaternion.LookRotation(direction);var normal=tilt*Vector3.up;
-      if(stair.Style==5&&!far){int boards=Math.Max(1,Mathf.CeilToInt(direction.magnitude/.3f));for(int k=0;k<boards;k++)Add(prefix+"Slab"+moduleWidth+"m",run.A+direction*((float)k/boards)-normal*.17f-Vector3.up*.003f,tilt,new Vector3(widthScale,1,direction.magnitude/boards/.3f),true);}else Add(prefix+"Slab"+moduleWidth+"m",run.A-normal*.17f-Vector3.up*.003f,tilt,new Vector3(widthScale,1,direction.magnitude/.3f),true);continue;
+      if(stair.Style==5&&!far){int boards=Math.Max(1,Mathf.CeilToInt(direction.magnitude/.3f));for(int k=0;k<boards;k++)Add(prefix+"Slab"+moduleWidth+"m",run.A+direction*((float)k/boards)-normal*.17f-Vector3.up*.003f,tilt,new Vector3(W((float)k/boards)/moduleWidth,1,direction.magnitude/boards/.3f),true,taper:Taper(W((float)k/boards),W((float)(k+1)/boards),.3f));}else Add(prefix+"Slab"+moduleWidth+"m",run.A-normal*.17f-Vector3.up*.003f,tilt,new Vector3(W(0)/moduleWidth,1,direction.magnitude/.3f),true,taper:Taper(W(0),W(1),.3f));continue;
      }
      int n=run.Steps;float h=run.Rise,d=run.Tread;var forward=run.B-run.A;forward.y=0;forward.Normalize();var rotation=Quaternion.LookRotation(forward);var right=Vector3.Cross(Vector3.up,forward);
      Vector3 At(float x,float y,float z)=>run.A+right*x+Vector3.up*y+forward*z;
      for(int i=0;i<n;i++){
       if(i%8==0)yield return 0;
-      Add(prefix+"Step"+moduleWidth+"m",At(0,i*h,i*d),rotation,new Vector3(widthScale,h/.17f,d/.3f),true);
-      if(stair.Style==7)Add(prefix+"Grip",At(0,(i+1)*h+.001f,i*d),rotation,new Vector3(stair.Width-.18f,1,d/.3f));
-      if(stair.Style==1||stair.Style==3)Add("CSKRStairModernGrip",At(0,(i+1)*h+.002f,i*d),rotation,new Vector3(stair.Width-.2f,1,1));
+      float wa=W((float)i/n),wb=W((float)(i+1)/n);
+      Add(prefix+"Step"+moduleWidth+"m",At(0,i*h,i*d),rotation,new Vector3(wa/moduleWidth,h/.17f,d/.3f),true,taper:Taper(wa,wb,.3f));
+      if(stair.Style==7)Add(prefix+"Grip",At(0,(i+1)*h+.001f,i*d),rotation,new Vector3(wa-.18f,1,d/.3f),taper:Taper(wa-.18f,wb-.18f,.3f));
+      if(stair.Style==1||stair.Style==3)Add("CSKRStairModernGrip",At(0,(i+1)*h+.002f,i*d),rotation,new Vector3(wa-.2f,1,1),bakeWidth:wa!=wb);
      }
     }
     foreach(var pad in plan.Pads){
@@ -288,24 +301,25 @@ internal sealed partial class StairRenderer:IDisposable {
      var right=Vector3.Cross(Vector3.up,pad.Forward);var rotation=Quaternion.LookRotation(pad.Forward);
      float sourceDepth=stair.Style==1||stair.Style==3?.50f:.32f;
      float verticalScale=stair.Ramp||stair.Style>=4?1:SupportPlan.PadThickness(plan,pad,stair.Style)/sourceDepth;
-     int tiles=stair.Style==5&&!far?Math.Max(1,Mathf.CeilToInt(pad.Length/.3f)):1;for(int k=0;k<tiles;k++)Add(prefix+"Slab"+moduleWidth+"m",pad.Center-pad.Forward*(pad.Length*.5f-k*pad.Length/tiles)-Vector3.up*(.17f*verticalScale+.003f),rotation,new Vector3((pad.Width-(stair.Style>=6?.16f:0))/moduleWidth,verticalScale,pad.Length/tiles/.3f),true);
+     int tiles=stair.Style==5&&!far?Math.Max(1,Mathf.CeilToInt(pad.Length/.3f)):1;for(int k=0;k<tiles;k++){float wa=pad.WidthAt(pad.Length*((float)k/tiles-.5f))-(stair.Style>=6?.16f:0);Add(prefix+"Slab"+moduleWidth+"m",pad.Center-pad.Forward*(pad.Length*.5f-k*pad.Length/tiles)-Vector3.up*(.17f*verticalScale+.003f),rotation,new Vector3(wa/moduleWidth,verticalScale,pad.Length/tiles/.3f),true,taper:Taper(wa,wa+pad.WidthDelta/tiles,.3f));}
     }
     if(stair.Style>=4){
-     void Stringers(Vector3 a,Vector3 b,float width,bool level){
+     void Stringers(Vector3 a,Vector3 b,float wa,float wb){
       var delta=b-a;var rotation=Quaternion.LookRotation(delta);var right=rotation*Vector3.right;var normal=rotation*Vector3.up;
       var flat=delta;flat.y=0;float slope=delta.y/flat.magnitude,cos=flat.magnitude/delta.magnitude;
       foreach(float side in new[]{-1f,1f}){
-       var offset=right*(side*(width*.5f-.07f))-Vector3.up*.015f;
+       var offset=right*(side*(wa*.5f-.07f))-Vector3.up*.015f;
+       var beam=delta+right*(side*(wb-wa)*.5f);var beamRotation=Quaternion.LookRotation(beam);
        int sections=stair.Style>=6&&!far?Math.Max(1,Mathf.RoundToInt(delta.magnitude)):1;
-       float span=delta.magnitude/sections;
-       for(int k=0;k<sections;k++)Add(prefix+"Beam",a+offset+delta*((float)k/sections),rotation,new Vector3(1,1,span),true,-1,0,slope/span);
-       if(stair.Style==4)foreach(var end in new[]{a,b})Add("CSKRStairSteelEnd",end+offset,Quaternion.LookRotation(right),new Vector3(1,1/cos,1),true);
+       float span=beam.magnitude/sections;
+       for(int k=0;k<sections;k++)Add(prefix+"Beam",a+offset+beam*((float)k/sections),beamRotation,new Vector3(1,1,span),true,-1,0,slope/span);
+       if(stair.Style==4)foreach(var end in new[]{a,b})Add("CSKRStairSteelEnd",end+offset+(end==b?beam-delta:Vector3.zero),Quaternion.LookRotation(right),new Vector3(1,1/cos,1),true);
       }
      }
-     foreach(var run in plan.Runs)Stringers(run.A,run.B,stair.Width,run.Ramp);
+     foreach(var run in plan.Runs)Stringers(run.A,run.B,run.WidthAt(0,stair.Width),run.WidthAt(1,stair.Width));
      foreach(var pad in plan.Pads){
-      Stringers(pad.Center-pad.Forward*pad.Length*.5f,pad.Center+pad.Forward*pad.Length*.5f,pad.Width,true);
-      foreach(var edge in GirderPlan.ClosedEnds(pad,stair.Width)){
+      Stringers(pad.Center-pad.Forward*pad.Length*.5f,pad.Center+pad.Forward*pad.Length*.5f,pad.Width-pad.WidthDelta*.5f,pad.Width+pad.WidthDelta*.5f);
+      foreach(var edge in GirderPlan.ClosedEnds(pad,pad.PassageWidth==0?stair.Width:pad.PassageWidth)){
        var delta=edge.B-edge.A;if(delta.sqrMagnitude>.0001f)Add(prefix+"Beam",edge.A-Vector3.up*.015f,Quaternion.LookRotation(delta),new Vector3(1,1,delta.magnitude),true);
       }
      }
@@ -361,24 +375,25 @@ internal sealed partial class StairRenderer:IDisposable {
      if(tunnel)Rail(bar.A+Vector3.up*2.6f,bar.B+Vector3.up*2.6f);
     }
     if(tunnel){
-     void Roof(Vector3 a,Vector3 b,float width){var d=b-a;int bays=far?1:Math.Max(1,Mathf.CeilToInt(d.magnitude/1.2f));var rotation=Quaternion.LookRotation(d);
+     void Roof(Vector3 a,Vector3 b,float wa,float wb){var d=b-a;int bays=far?1:Math.Max(1,Mathf.CeilToInt(d.magnitude/1.2f));var rotation=Quaternion.LookRotation(d);
       var horizontal=d;horizontal.y=0;float length=d.magnitude/bays,cos=horizontal.magnitude/d.magnitude,sin=d.y/d.magnitude;
       // Vertical end planes, with unchanged world-height cross section. This also
       // matches the flat landing roof without a height step at slope transitions.
-      for(int i=0;i<bays;i++)Add("CSKRStairGlassRoof"+moduleWidth+"m",Vector3.Lerp(a,b,(float)i/bays)+Vector3.up*2.6f,rotation,new Vector3(width/moduleWidth,cos,length),true,-1,0,sin/length);
+      for(int i=0;i<bays;i++){float width=Mathf.Lerp(wa,wb,(float)i/bays);Add("CSKRStairGlassRoof"+moduleWidth+"m",Vector3.Lerp(a,b,(float)i/bays)+Vector3.up*2.6f,rotation,new Vector3(width/moduleWidth,cos,length),true,-1,0,sin/length,taper:Taper(width,width+(wb-wa)/bays,1));}
      }
-     foreach(var run in plan.Runs)Roof(run.A,run.B,stair.Width);
-     foreach(var pad in plan.Pads)Roof(pad.Center-pad.Forward*pad.Length*.5f,pad.Center+pad.Forward*pad.Length*.5f,pad.Width);
+     foreach(var run in plan.Runs)Roof(run.A,run.B,run.WidthAt(0,stair.Width),run.WidthAt(1,stair.Width));
+     foreach(var pad in plan.Pads)Roof(pad.Center-pad.Forward*pad.Length*.5f,pad.Center+pad.Forward*pad.Length*.5f,pad.Width-pad.WidthDelta*.5f,pad.Width+pad.WidthDelta*.5f);
     }
     railSurface=false;
     foreach(var pier in supports){
      yield return 0;
+     float supportWidth=pier.Width/.8f;
      if(stair.Style>=6){
       var forward=pier.Forward;forward.y=0;forward.Normalize();
-      Add(prefix+"Column",pier.Top,Quaternion.LookRotation(forward),new Vector3(stair.Width/.72f,.16f,1),true,pier.Key);
+      Add(prefix+"Column",pier.Top,Quaternion.LookRotation(forward),new Vector3(supportWidth/.72f,.16f,1),true,pier.Key);
       var right=Vector3.Cross(Vector3.up,forward);
       // Two inclined steel struts carry the thin bearing onto the vertical shaft.
-      float reach=stair.Width*.5f-.12f;
+      float reach=supportWidth*.5f-.12f;
       if(stair.Style==7&&reach>.43f&&pier.Top.y-.84f>pier.Bottom+.02f)
        Add(prefix+"Joint",pier.Top-Vector3.up*.60f,Quaternion.LookRotation(forward),new Vector3(.84f,.24f,.90f),true,pier.Key);
       if(reach>.43f)foreach(float side in new[]{-1f,1f}){
@@ -393,9 +408,9 @@ internal sealed partial class StairRenderer:IDisposable {
       if(top.y>pier.Bottom)Add(prefix+"Column",top,Quaternion.LookRotation(forward),new Vector3(1,top.y-pier.Bottom,1),true,pier.Key);
       continue;
      }
-     if(stair.Style==5){var forward=pier.Forward;forward.y=0;forward.Normalize();var right=Vector3.Cross(Vector3.up,forward);float half=stair.Width*.5f-.16f;Add("CSKRStairWoodBeam",pier.Top-right*(half+.07f),Quaternion.LookRotation(right),new Vector3(1,1,2*(half+.07f)),true,pier.Key);foreach(float side in new[]{-1f,1f}){var top=pier.Top+right*(side*half)-Vector3.up*.32f;float ground=Game.Simulation.TerrainUtils.SampleHeight(ref heightData,(Unity.Mathematics.float3)top);if(top.y>ground)Add("CSKRStairWoodColumn",top,Quaternion.LookRotation(forward),new Vector3(1,top.y-ground+.08f,1),true,pier.Key);}continue;}
+     if(stair.Style==5){var forward=pier.Forward;forward.y=0;forward.Normalize();var right=Vector3.Cross(Vector3.up,forward);float half=supportWidth*.5f-.16f;Add("CSKRStairWoodBeam",pier.Top-right*(half+.07f),Quaternion.LookRotation(right),new Vector3(1,1,2*(half+.07f)),true,pier.Key);foreach(float side in new[]{-1f,1f}){var top=pier.Top+right*(side*half)-Vector3.up*.32f;float ground=Game.Simulation.TerrainUtils.SampleHeight(ref heightData,(Unity.Mathematics.float3)top);if(top.y>ground)Add("CSKRStairWoodColumn",top,Quaternion.LookRotation(forward),new Vector3(1,top.y-ground+.08f,1),true,pier.Key);}continue;}
      if(stair.Style==4){
-      var forward=pier.Forward;forward.y=0;forward.Normalize();var right=Vector3.Cross(Vector3.up,forward);float half=stair.Width*.5f-.20f;
+      var forward=pier.Forward;forward.y=0;forward.Normalize();var right=Vector3.Cross(Vector3.up,forward);float half=supportWidth*.5f-.20f;
       var top=pier.Top-Vector3.up*.344f;float ground=pier.Bottom+.20f;float steelHeight=top.y-ground;if(steelHeight<.1f)continue;
       Add("CSKRStairSteelBeam",pier.Top-right*(half+.08f),Quaternion.LookRotation(right),new Vector3(1,1,2*(half+.08f)),true,pier.Key);
       foreach(float side in new[]{-1f,1f}){

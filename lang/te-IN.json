@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "కొత్త మెట్లు",
+  "StairBuilder.pointWidth": "బిందువు వద్ద వెడల్పు",
   "StairBuilder.width": "మెట్ల వెడల్పు",
   "StairBuilder.startPoint": "ప్రారంభం",
   "StairBuilder.endPoint": "ముగింపు",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "ఎత్తు తగ్గించు",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "ఎత్తు తగ్గించు",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "ఎత్తు తగ్గించు",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "స్నాప్ దూరం (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "బిందువు మార్గదర్శక రేఖకు లేదా రోడ్డు అంచుకు అతుక్కునే దూరం.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "పనితీరు విశ్లేషణ లాగింగ్",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "నిర్మాణం, ఎంపిక మరియు నిర్వహణ ఖర్చులను కొలవండి. ప్రతి 10 సెకన్లకు సారాంశం చేయండి; సుమారు 24 MB ని తిరగండి. కొలత సమయంలో మాత్రమే ప్రారంభించండి.",
   "StairBuilder.addSupport": "ఇక్కడ మద్దతును జోడించండి",

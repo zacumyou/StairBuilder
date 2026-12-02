@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "سلم جديد",
+  "StairBuilder.pointWidth": "عرض النقطة",
   "StairBuilder.width": "عرض السلم",
   "StairBuilder.startPoint": "البداية",
   "StairBuilder.endPoint": "النهاية",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "خفض الارتفاع",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "خفض الارتفاع",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "خفض الارتفاع",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "مسافة المحاذاة (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "المسافة التي تنجذب عندها النقطة إلى خط إرشادي أو حافة الطريق.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "تسجيل الأداء التشخيصي",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "قياس تكاليف البناء والاختيار والصيانة. تلخيص كل 10 ثوان؛ تدور حوالي 24 MB. تمكين فقط أثناء القياس.",
   "StairBuilder.addSupport": "إضافة الدعم هنا",

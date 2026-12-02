@@ -32,6 +32,12 @@ public partial class StairTool:ToolBaseSystem {
   }
   deps.Complete();
 
+  if(s.Open&&Application.isFocused&&!input.hasInputFieldFocus&&!input.overlayActive&&!Mod.Options.GetAction("Cancel").WasPressedThisFrame()&&s.HasRotationInput(input.controlOverWorld)){
+   Vector3? cursor=null;
+   if(s.FollowRotationCursor&&input.controlOverWorld&&TryPlacementHit(s,out var rotationPoint,out _,out _))cursor=rotationPoint;
+   s.CopyRotationInput(cursor);
+   s.DrawGuide();return default;
+  }
   if(!enabled){s.CancelLanding();s.CancelAiDrag();s.AbortDrag();return default;}
   try{
    if(s.AiLandingInput())return default;
@@ -53,10 +59,8 @@ public partial class StairTool:ToolBaseSystem {
    s.PollPointDrag(Mouse.current.position.ReadValue(),Mouse.current.leftButton.isPressed);
    if(!input.controlOverWorld){s.ClearWidthHover();if(s.DraggingPoint&&!Mouse.current.leftButton.isPressed)s.AbortDrag();return default;}
    bool click=Mouse.current.leftButton.wasPressedThisFrame;
-   if(s.MovingPoint>=0){if(GetRaycastResult(out Unity.Entities.Entity entity,out Game.Common.RaycastHit hit)){
-    if(click)s.ObserveAiSurface((Vector3)hit.m_HitDirection);
-    Vector3 point=hit.m_HitPosition;bool surface=s.SnapObjects&&EntityManager.HasComponent<Game.Objects.Transform>(entity);
-    if(!surface&&s.SnapNetworks)surface=RoadEdge(ref point);
+   if(s.MovingPoint>=0){if(TryPlacementHit(s,out var point,out var normal,out var surface)){
+    if(click)s.ObserveAiSurface(normal);
     s.Cursor(point,s.DraggingPoint?Mouse.current.leftButton.wasReleasedThisFrame:click,surface);
    }else if(s.DraggingPoint&&Mouse.current.leftButton.wasReleasedThisFrame)s.AbortDrag();}
    else if(s.AiMode&&Camera.main!=null){var p=Mouse.current.position.ReadValue();s.HoverAiLanding(Camera.main.ScreenPointToRay(new Vector3(p.x,p.y,0)));}
@@ -64,6 +68,14 @@ public partial class StairTool:ToolBaseSystem {
   }catch(System.Exception e){s.Status=e is ImportedAssetException?"assets":"error";Mod.Log.Error(e,"Stair tool failed");}
   finally{if(s.CurvePrototypeActive)s.TickCurvePrototype();s.DrawGuide();}
   return default;
+ }
+ bool TryPlacementHit(StairSystem s,out Vector3 point,out Vector3 normal,out bool surface){
+  point=normal=default;surface=false;
+  if(!GetRaycastResult(out Unity.Entities.Entity entity,out Game.Common.RaycastHit hit))return false;
+  point=hit.m_HitPosition;normal=hit.m_HitDirection;
+  surface=s.SnapObjects&&EntityManager.HasComponent<Game.Objects.Transform>(entity);
+  if(!surface&&s.SnapNetworks)surface=RoadEdge(ref point);
+  return true;
  }
  protected override void OnStopRunning(){foreach(var key in new[]{"Confirm","Cancel","Raise","Lower"})Mod.Options.GetAction(key).shouldBeEnabled=false;World.GetOrCreateSystemManaged<StairSystem>().ToolStopped();base.OnStopRunning();}
 }

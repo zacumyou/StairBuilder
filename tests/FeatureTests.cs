@@ -7,7 +7,27 @@ static class FeatureTests {
  static int count;
  static void Check(bool ok,string message){count++;if(!ok)throw new Exception(message);}
  static void Reject(Action action,string message){bool rejected=false;try{action();}catch{rejected=true;}Check(rejected,message);}
+ static void CopyRotation(){
+  var gesture=new CopyRotationGesture();
+  var start=new Vector3(10,3,15);var destination=new Vector3(17,5,19);
+  {
+   var pivot=start;var position=pivot;float angle=30;
+   gesture.Begin(Vector2.zero,angle);
+   bool Sample(float x,float y,Vector3? hit)=>gesture.Sample(new Vector2(x,y),hit,true,ref position,ref angle);
+   Check(!Sample(1,2,start)&&!gesture.Dragged,"stationary right click stays a click");
+   var offset=pivot-start;
+   Check(Sample(0,8,destination)&&position==destination+offset&&angle==30,"vertical drag translates without turning");
+   Check(Sample(24,9,start)&&position==pivot&&angle==42,"turn and follow in one frame");
+   Check(Sample(-8,9,null)&&position==pivot&&angle==26,"missing world hit keeps last valid position");
+   Check(Sample(-8,12,destination)&&position==destination+offset&&angle==26,"release at a new position with unchanged yaw");
+   Check(!Sample(-8,12,destination),"stationary sample skips geometry update");
+   gesture.Begin(Vector2.zero,angle);
+   Check(!gesture.Dragged&&!Sample(0,0,destination)&&position==destination+offset&&angle==26,"next gesture starts at released pose");
+   Check(gesture.Sample(new Vector2(12,0),start,false,ref position,ref angle)&&position==destination&&angle==32,"Gizmo rotation keeps its axis anchor");
+  }
+ }
  internal static void Run(){
+  CopyRotation();
   var source=new Stair{Id=77,Width=5.1f,Style=5,Railing=5,DeckColor=0x123456,RailColor=0xabcdef,GroundA=new Vector3(100,30,200),GroundB=new Vector3(100,33,220),Area=new Entity{Index=42,Version=1}};
   source.AddedSupports.Add(.37f);source.SuppressedSupports.Add(200000);source.Points[0].Offset=2;
   var elevated=new Stair{Width=3,Style=6,GroundA=new Vector3(0,8,0),GroundB=new Vector3(0,8,30)};

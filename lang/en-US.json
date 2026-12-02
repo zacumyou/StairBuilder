@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "New stair",
+  "StairBuilder.pointWidth": "Point width",
   "StairBuilder.width": "Overall stair width",
   "StairBuilder.startPoint": "Start",
   "StairBuilder.endPoint": "End",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "Lower elevation",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Lower elevation",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Lower elevation",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Snap distance (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Distance at which a point snaps to a guide or road edge.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Performance diagnostic logging",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Measure build, selection and maintenance costs. Summarize every 10 seconds; rotate about 24 MB. Enable only while measuring.",
   "StairBuilder.addSupport": "Add support here",

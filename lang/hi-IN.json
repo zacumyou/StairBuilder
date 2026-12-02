@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "नई सीढ़ी",
+  "StairBuilder.pointWidth": "बिंदु की चौड़ाई",
   "StairBuilder.width": "सीढ़ी की चौड़ाई",
   "StairBuilder.startPoint": "आरंभ",
   "StairBuilder.endPoint": "अंत",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "ऊँचाई घटाएँ",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "ऊँचाई घटाएँ",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "ऊँचाई घटाएँ",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "स्नैप दूरी (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "वह दूरी जहाँ कोई बिंदु गाइड लाइन या सड़क के किनारे से जुड़ जाता है।",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "प्रदर्शन निदान लॉगिंग",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "निर्माण, चयन और रखरखाव लागत को मापें. हर 10 सेकंड में सारांशित करें; लगभग 24 एमबी घुमाएं। केवल मापते समय सक्षम करें।",
   "StairBuilder.addSupport": "यहाँ समर्थन जोड़ें",

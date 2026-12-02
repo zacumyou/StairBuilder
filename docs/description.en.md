@@ -34,7 +34,7 @@ Connect both ends to paths or spaces pedestrians can reach. Citizens need a conn
 *   **AI placement** — Pick two endpoints for a footbridge or wall staircase, then adjust the proposed route.
 *   **Curved stairs** — Mix straight and curved sections and set their heights.
 *   **Railings and colors** — Choose the staircase and railing finishes separately.
-*   **Drag to resize** — Grab a side edge and adjust the width in 0.1 m steps.
+*   **Set the width at each point** — Build from 1 to 32 m wide. Try a 6 m entrance, a 10 m landing and an 8 m exit.
 *   **Extra points and height controls** — Build turns and level sections along the way.
 *   **Snapping and guides** — Place points on surfaces or align them with directions and other points.
 *   **Copy and templates** — Keep a design for later, with room for up to 50 templates.
@@ -83,7 +83,7 @@ Adjust the **staircase and railing colors** independently. Choose the default co
 2.  When the width handle appears, drag it sideways.
 3.  Release at the width you want, then click **Create** or **Apply changes**.
 
-**The edge you grab moves; the opposite edge stays in place.** Width ranges from **1 to 8 m in 0.1 m steps**. The panel also has preset width buttons.
+Use **Overall stair width** to adjust the whole staircase. For a change in width along the route, select a point in the placement panel and set **Point width**. Use − / + for 1 m steps or enter a value in 0.1 m steps. The width changes gradually between points.
 
 While dragging, a lightweight outline shows the new width. Release the handle to see the updated staircase.
 
@@ -97,7 +97,7 @@ Snapping helps place points on nearby surfaces or alignment lines. Toggle each o
 *   **Right-angle turns:** Align the next segment straight ahead or at a right angle.
 *   **Guide lines:** Show alignment guides. Showing a guide and enabling snapping are separate options.
 
-The nearby − / + buttons adjust the **snap detection range**. Reduce it if points keep snapping somewhere you don't want. This is separate from the 0.1 m width increments.
+Set the **height increment** with − / + or enter a value down to 0.01 m. To change how far snapping reaches, open the Stair Builder settings.
 
 New staircases start with surface, direction, and point-alignment snapping enabled. Switch off whichever options you don't need.
 
@@ -115,7 +115,7 @@ Store up to **50 templates**, with **search, rename, overwrite with the current 
 
 Select or edit a completed staircase to show its floating action icons. Hover over each icon to see what it does.
 
-*   **Copy:** Place another staircase with the same design. Choose its position and orientation, then click to place the whole staircase. The completed copy stays selected as one object. Choose **Edit** when you want to change individual points. This icon is hidden while creating a brand-new staircase.
+*   **Copy:** Place another staircase with the same design. Right-drag to rotate the copy while it follows your cursor, then left-click to place it. The completed copy stays selected as one object. Choose **Edit** when you want to change individual points. This icon is hidden while creating a brand-new staircase.
 *   **Move:** Relocate the whole staircase while keeping its height. Choose the new position, then click **Apply changes**.
 *   **Save as template:** Keep the current design for later.
 

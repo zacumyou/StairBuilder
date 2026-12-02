@@ -7,6 +7,8 @@ static class AutoBridgeTests {
   var scene=new AutoBridgePlan.Scene{Terrain=p=>0};
   scene.Roads.Add(new AutoBridgePlan.Road{A=new Vector3(10,0,-100),B=new Vector3(10,0,100),Radius=3});
   var a=Vector3.zero;var b=new Vector3(20,0,0);
+  var tapered=AutoBridgePlan.Build(new Stair{Width=6,EndWidth=8},a,b,scene,5,0,out _);
+  Check(tapered.Count>0&&tapered.TrueForAll(p=>p.Stair.Width==6&&p.Stair.FinishWidth==8),"AI bridge keeps end widths");
   foreach(int style in new[]{0,1,2,3,4,5,6,7}){
    var options=new Stair{Style=style};var choices=AutoBridgePlan.Build(options,a,b,scene,5,0,out var error);
    Check(choices.Count==6,"six bounded choices "+style+" "+error);

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.64
+
+- Build stairs and ramps up to 32 m wide. Select any point to set its width, so a narrow flight can open onto a wide landing.
+- Use Copy on a finished staircase and right-drag to turn the copy as it follows your cursor. Click to place it.
+- Enter a height increment directly, down to 0.01 m. You can adjust the snap detection range in the mod settings.
+
+- 계단과 경사로를 최대 32m까지 넓힐 수 있습니다. 원하는 점을 선택해 폭을 따로 지정하면 좁게 시작해 넓은 계단참으로 이어지는 형태도 만들 수 있습니다.
+- 완성된 계단의 복사 버튼을 누르고 마우스 오른쪽 버튼으로 드래그하면 복사본이 커서를 따라가며 회전합니다. 원하는 자리에서 클릭해 배치하세요.
+- 높이 간격은 0.01m까지 직접 입력할 수 있습니다. 스냅이 잡히는 범위는 모드 설정에서 조절할 수 있습니다.
+
 ## 0.9.63
 
 - Choose two points to lay out a footbridge or switchback stairs along a wall. See the shape as you place it, then choose a finish in Appearance. Your design is kept if you cancel while it is being prepared.

@@ -34,20 +34,21 @@ public partial class StairSystem {
   if(LandingCommand(value))return true;
   if(value.StartsWith("aiDrag:")){if(int.TryParse(value.Substring(7),out int index))BeginAiDrag(index);return true;}
   if(aiDrag>=0){if(value=="cancel")EndAiDrag(true);return true;}
-  if(AiLoading&&value!="cancel"&&value!="new"&&!value.StartsWith("view:"))return true;
+  var command=value.Split(':')[0];
+  bool widthCommand=command=="width"||command=="shiftStartWidth"||command=="shiftEndWidth"||command=="shiftWidth"||command=="startWidth"||command=="endWidth";
+  if(AiLoading&&!widthCommand&&value!="cancel"&&value!="new"&&!value.StartsWith("view:"))return true;
   if(value=="aiWallLeft"||value=="aiWallRight"){
    if(aiWall&&aiPicked){var along=Vector3.Cross(Vector3.up,aiWallNormal).normalized;if(Camera.main!=null&&Vector3.Dot(along,Camera.main.transform.right)<0)along=-along;var shift=along*(value=="aiWallRight"?.5f:-.5f);aiStart+=shift;aiEnd+=shift;GenerateAutoBridge(true);}return true;
   }
-  if(value=="aiManual"){if(aiProposals.Count==0)return true;StopAiPreparation();ResetAutoBridge();Rebuild();return true;}
+  if(value=="aiManual"){if(aiProposals.Count==0)return true;StopAiPreparation();ResetAutoBridge();Draft.SetPointWidths(Draft.PointWidths());Rebuild();return true;}
   if(value=="aiNext"){if(aiProposals.Count>0){aiIndex=(aiIndex+1)%aiProposals.Count;ApplyAutoBridge();}return true;}
   if(value=="aiRetry"){if(aiPicked)GenerateAutoBridge(true);return true;}
   if(value.StartsWith("aiType:")){aiWall=value=="aiType:wall";aiKind=aiWall?2:1;if(aiPicked)GenerateAutoBridge(true);return true;}
   if(value=="aiLower"||value=="aiRaise"){aiClearance=Mathf.Clamp(aiClearance+(value=="aiRaise"?.5f:-.5f),3,12);if(aiPicked)GenerateAutoBridge();return true;}
   if(value.StartsWith("aiSide:")){if(int.TryParse(value.Substring(7),out int side)&&side>=-1&&side<=1){aiPreference=side;if(aiPicked)GenerateAutoBridge();}return true;}
   // Explicitly leave proposal mode before manual geometry editing. Appearance remains live.
-  var command=value.Split(':')[0];
   if(command=="style"){if(int.TryParse(value.Substring(6),out int style)&&style>=0&&style<=7){Draft.Style=style;if(aiPicked){if(aiProposals.Count>0)ApplyAutoBridge();else GenerateAutoBridge();}}return true;}
-  if(command=="width"){if(float.TryParse(value.Substring(6),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out float w)&&WidthPolicy.Valid(w)){Width=Draft.Width=w;if(aiPicked)GenerateAutoBridge();}return true;}
+  if(widthCommand){if(float.TryParse(value.Substring(command.Length+1),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out float w)&&Layout.Finite(w))SetWidth(w,command);return true;}
   if(command=="style"||command=="railing"||command=="deckColor"||command=="railColor"||command=="view"||command=="cancel"||command=="commit"||command=="new"||command=="uiSound"||command.StartsWith("snap")||command=="rightAngle"||command=="showSnapGuides")return false;
   return true;
  }
@@ -59,7 +60,7 @@ public partial class StairSystem {
   if(!click)return true;
   PlayStairSound(HaveA?1:0);
   if(!HaveA){aiStart=ground;HaveA=true;MovingPoint=ActivePoint=1;}
-  else{aiEnd=ground;aiPicked=true;MovingPoint=-1;HaveB=true;if(aiKind==0){var delta=aiEnd-aiStart;aiWall=Mathf.Abs(delta.y)>2&&(aiWallNormal.sqrMagnitude>.01f||new Vector2(delta.x,delta.z).magnitude<Draft.Width+2);}
+  else{aiEnd=ground;aiPicked=true;MovingPoint=-1;HaveB=true;if(aiKind==0){var delta=aiEnd-aiStart;aiWall=Mathf.Abs(delta.y)>2&&(aiWallNormal.sqrMagnitude>.01f||new Vector2(delta.x,delta.z).magnitude<Draft.MaxWidth+2);}
    if(aiWallNormal.sqrMagnitude<.01f&&Camera.main!=null){aiWallNormal=Camera.main.transform.position-aiEnd;aiWallNormal.y=0;aiWallNormal.Normalize();}GenerateAutoBridge(true);}
   return true;
  }
@@ -104,11 +105,11 @@ public partial class StairSystem {
   public void Iterate(QuadTreeBoundsXZ b,Entity e){if(!Intersect(b)||Manager.HasComponent<Game.Common.Deleted>(e)||Manager.HasComponent<Game.Tools.Temp>(e))return;if(Buildings?!Manager.HasComponent<Game.Buildings.Building>(e):!Manager.HasBuffer<Game.Net.SubLane>(e))return;if(!Seen.Add(e))return;if(Entities.Length>=2048){Overflow=true;return;}Entities.Add(e);Boxes.Add(b.m_Bounds);}
  }
  AutoBridgePlan.Scene ReadBridgeScene(){
-  var scene=new AutoBridgePlan.Scene();var terrain=World.GetOrCreateSystemManaged<Game.Simulation.TerrainSystem>().GetHeightData();
+  var scene=new AutoBridgePlan.Scene{ScannedWidth=Draft.MaxWidth};var terrain=World.GetOrCreateSystemManaged<Game.Simulation.TerrainSystem>().GetHeightData();
   scene.Terrain=p=>Game.Simulation.TerrainUtils.SampleHeight(ref terrain,(float3)p);
   var watch=System.Diagnostics.Stopwatch.StartNew();
   var axis=aiEnd-aiStart;axis.y=0;var side=Vector3.Cross(axis.normalized,Vector3.up)*65;
-  var reach=aiWall?new float2(40):math.abs(((float3)side).xz)+Draft.Width*.5f+3;
+  var reach=aiWall?new float2(40+Draft.MaxWidth):math.abs(((float3)side).xz)+Draft.MaxWidth*.5f+3;
   var min=math.min(((float3)aiStart).xz,((float3)aiEnd).xz)-reach;var max=math.max(((float3)aiStart).xz,((float3)aiEnd).xz)+reach;
   int owners=0,visited=0,carLanes=0;string limit="none";
   using(var entities=new NativeList<Entity>(Allocator.Temp))using(var boxes=new NativeList<Bounds3>(Allocator.Temp)){

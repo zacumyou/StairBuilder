@@ -4,7 +4,9 @@ using UnityEngine;
 class Tests {
  static int checks;
  static void Check(bool condition,string label){checks++;if(!condition)throw new Exception(label);}
- static void Main(){ AutoBridgeTests.Run();AutoWallTests.Run(); RailwayTests.Run();
+ static void Main(string[] args){
+  if(Array.IndexOf(args,"--wide-access")>=0){WideAccessSimulation.Run();return;}
+  AutoBridgeTests.Run();AutoWallTests.Run(); RailwayTests.Run();
   foreach(int width in new[]{1,2,3,4}){
    Check(Layout.Solve(3.6f,2.04f,width,out int n,out float h,out float d,out _),"standard flight");
    Check(n==12&&Math.Abs(n*h-2.04f)<1e-5f&&Math.Abs(n*d-3.6f)<1e-5f,"both endpoints fit");
@@ -13,7 +15,7 @@ class Tests {
   }
   foreach(var pair in new[]{(1f,8f),(30f,1f),(1f,0f),(.1f,1f),(101f,10f),(float.NaN,3f),(3f,float.PositiveInfinity)})
    Check(!Layout.Solve(pair.Item1,pair.Item2,2,out _,out _,out _,out _),"invalid dimensions");
-  Check(!Layout.Solve(3.6f,2.04f,8.1f,out _,out _,out _,out _),"unsupported width");
+  Check(!Layout.Solve(3.6f,2.04f,32.1f,out _,out _,out _,out _),"unsupported width");
   for(int count=1;count<=180;count++){
    var p=Layout.Posts(count);Check(p[0]==0&&p[p.Length-1]==count-1,"terminal posts");
    for(int i=1;i<p.Length;i++)Check(p[i]>p[i-1]&&p[i]-p[i-1]<=4,"post interval and uniqueness");

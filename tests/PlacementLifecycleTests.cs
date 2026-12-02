@@ -11,7 +11,7 @@ public partial class StairSystem {
  readonly HashSet<int> missingPaths=new HashSet<int>();
  readonly TestPaths paths=new TestPaths();
  int nextId=1,geometryRevision,MovingPoint=-1,GizmoCommits,SelectedSupport,HoverSupport,HoverPoint,HoverStairId;
- bool HaveA,HaveB;
+ bool HaveA,HaveB,PreviewLoading,previewReady;
  bool DetailedCanCommit=>preview!=null&&Draft!=null&&Draft.Solve(out _,out _,out _,out _);
  bool GizmoHeld=>false;
  string Status,Connection;
@@ -28,6 +28,7 @@ public partial class StairSystem {
  sealed class Visual {
   internal sealed class Node {internal string name;internal void SetActive(bool active){}}
   internal Node Root=new Node();
+  internal bool NativeReady=true;internal sealed class Curve{internal string Error;}internal readonly List<Curve> Curves=new List<Curve>();
   internal bool Coarse; internal string Rails;internal RailingPlan RailPlan;
   internal int RendererCount=>1;
   internal int PickVertexCount=>0;
@@ -75,7 +76,34 @@ public partial class StairSystem {
   Commit();Require(Draft==null&&ReferenceEquals(visuals[design.Id],display)&&!display.Disposed,"preview transfer");
  }
  internal static void RunPlacementLifecycle(){
-  var system=new StairSystem();system.Simulate();new StairSystem().CheckRepair();new StairSystem().ConnectedScenario();
+  var system=new StairSystem();system.Simulate();new StairSystem().CheckRepair();new StairSystem().ConnectedScenario();new StairSystem().FloatingCopyScenario();new StairSystem().PointWidthScenario();
+ }
+ void PointWidthScenario(){
+  var design=new Stair{Width=6,GroundB=Vector3.forward*16};
+  design.Points.Add(new StairPoint{Ground=Vector3.forward*40});Prepare(design);Commit();
+  var first=Stairs[0];var oldArea=first.Area;var oldRails=visuals[first.Id].Rails;
+  Apply(s=>s.SetPointWidths(s.EditedWidths(1,9,false)));
+  var wide=Stairs[0];Require(wide.Area!=oldArea&&visuals[wide.Id].Rails!=oldRails,"middle width edit updates installed paths and rails");
+  var shortRun=new Stair{Width=2,GroundB=new Vector3(0,1.7f,6)};
+  shortRun.Points.Add(new StairPoint{Ground=new Vector3(15,1.7f,6)});
+  Require(RoutePlan.Build(shortRun,out _,out _),"valid base before rejected edit");
+  var invalid=shortRun.Copy();invalid.SetPointWidths(invalid.EditedWidths(1,16,false));
+  Require(!RoutePlan.Build(invalid,out _,out string error)&&error=="landingSpace"&&shortRun.SelectedWidth(1)==2,"oversized landing rejected without altering original");
+ }
+ void FloatingCopyScenario(){
+  Prepare(new Stair{Width=6,EndWidth=8,GroundB=new Vector3(0,3.4f,9)});Commit();
+  var original=Stairs[0];var clone=StairTemplate.From(original,"copy").Create();
+  foreach(var point in clone.Points)point.Ground+=Vector3.right*20;
+  Prepare(clone);pendingCopyDesign=clone.Copy();PreviewLoading=true;
+  Require(CommitPendingCopy()==0&&pendingCopyDesign!=null&&Stairs.Count==1,"floating copy waits for renderer");
+  PreviewLoading=false;previewReady=true;preview.NativeReady=false;
+  Require(CommitPendingCopy()==0&&pendingCopyDesign!=null,"floating copy waits for native curves");
+  preview.NativeReady=true;Require(CommitPendingCopy()==2&&CommitPendingCopy()==0&&Stairs.Count==2&&Stairs[0]==original&&Stairs[1].FinishWidth==8,"floating copy commits once and preserves original");
+  Prepare(clone.Copy());pendingCopyDesign=Draft.Copy();Draft.EndWidth=9;
+  Require(CommitPendingCopy()==0&&pendingCopyDesign==null&&Draft!=null,"edited copy stays a draft");
+  pendingCopyDesign=Draft.Copy();preview.NativeReady=false;preview.Curves.Add(new Visual.Curve{Error="failed"});
+  Require(CommitPendingCopy()==0&&pendingCopyDesign==null&&Stairs.Count==2&&Draft!=null,"failed copy is recoverable");
+  Console.WriteLine("PASS floating copy waits for detail and native preparation, commits once, retains edited or failed draft");
  }
  void CheckRepair(){
   Prepare(new Stair{GroundB=new Vector3(0,2,8)});Commit();

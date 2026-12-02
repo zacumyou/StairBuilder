@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "नवीन जिना",
+  "StairBuilder.pointWidth": "बिंदूची रुंदी",
   "StairBuilder.width": "जिन्याची रुंदी",
   "StairBuilder.startPoint": "सुरुवात",
   "StairBuilder.endPoint": "शेवट",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "उंची कमी करा",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "उंची कमी करा",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "उंची कमी करा",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "जुळवण्याचे अंतर (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "ज्या अंतरावर बिंदू मार्गदर्शक रेषेला किंवा रस्त्याच्या कडेला चिकटतो ते अंतर.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "कार्यप्रदर्शन निदान लॉगिंग",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "बांधकाम, निवड आणि देखभाल खर्च मोजणे. दर 10 सेकंदांनी सारांश द्या; सुमारे 24 एमबी फिरवा. मोजणी करतानाच सक्षम करा.",
   "StairBuilder.addSupport": "येथे समर्थन जोडा",

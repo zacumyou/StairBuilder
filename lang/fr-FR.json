@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "Nouvel escalier",
+  "StairBuilder.pointWidth": "Largeur au point",
   "StairBuilder.width": "Largeur de l’escalier",
   "StairBuilder.startPoint": "Départ",
   "StairBuilder.endPoint": "Arrivée",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "Abaisser",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Abaisser",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Abaisser",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Distance d’accrochage (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Distance à laquelle un point s’aligne sur un guide ou sur le bord de la route.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Enregistrement des performances diagnostiques",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Mesurer les coûts de construction, de sélection et d'entretien. Résumer toutes les 10 secondes; faire tourner environ 24 MB. Activer uniquement lors de la mesure.",
   "StairBuilder.addSupport": "Ajoutez le support ici",

@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "Новая лестница",
+  "StairBuilder.pointWidth": "Ширина в точке",
   "StairBuilder.width": "Ширина лестницы",
   "StairBuilder.startPoint": "Начало",
   "StairBuilder.endPoint": "Конец",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "Опустить",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Опустить",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Опустить",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Дальность привязки (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Расстояние, на котором точка привязывается к направляющей или краю дороги.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Диагностическая регистрация производительности",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Измерить затраты на строительство, отбор и обслуживание. Подвести итоги каждые 10 секунд; вращаться около 24 МБ. Применить только во время измерения.",
   "StairBuilder.addSupport": "Добавьте поддержку здесь",

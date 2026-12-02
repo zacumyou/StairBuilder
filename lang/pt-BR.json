@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "Nova escada",
+  "StairBuilder.pointWidth": "Largura no ponto",
   "StairBuilder.width": "Largura da escada",
   "StairBuilder.startPoint": "Início",
   "StairBuilder.endPoint": "Fim",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "Diminuir altura",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Diminuir altura",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Diminuir altura",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Distância de encaixe (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Distância em que um ponto se alinha a uma guia ou à borda da via.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Log de diagnóstico de desempenho",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Mede o tempo de construção, seleção e manutenção. Gera um resumo a cada 10 segundos e troca o arquivo de log ao atingir cerca de 24 MB. Ative apenas durante a medição.",
   "StairBuilder.addSupport": "Adicionar pilar aqui",

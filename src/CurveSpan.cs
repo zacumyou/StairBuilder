@@ -3,7 +3,8 @@ using UnityEngine;
 namespace StairBuilder {
 // Handles are relative to their endpoints, so ordinary translations preserve the curve.
 internal sealed class CurveSpan {
- internal Vector3 A,B,C,D;internal int Segment;internal Stair Source;internal RoutePlan Profile;internal float SourceLength;
+ internal Vector3 A,B,C,D;internal int Segment;internal Stair Source;internal RoutePlan Profile;internal float SourceLength,WidthA,WidthB;
+ internal float WidthAt(float t,float fallback)=>WidthA==0?fallback:WidthA==WidthB?WidthA:Mathf.Lerp(WidthA,WidthB,SourceFraction(t));
  internal Vector3 At(float t){float u=1-t;return A*(u*u*u)+B*(3*u*u*t)+C*(3*u*t*t)+D*(t*t*t);}
  internal Vector3 Direction(float t){float u=1-t;var v=(B-A)*(3*u*u)+(C-B)*(6*u*t)+(D-C)*(3*t*t);if(v.sqrMagnitude<1e-8f)v=At(Mathf.Min(1,t+.001f))-At(Mathf.Max(0,t-.001f));return v.sqrMagnitude<1e-8f?Vector3.forward:v.normalized;}
  internal float Length{get{float n=0;var p=A;for(int i=1;i<=128;i++){var q=At(i/128f);n+=(q-p).magnitude;p=q;}return n;}}
@@ -14,10 +15,10 @@ internal sealed class CurveSpan {
  internal float HorizontalLength{get{float n=0;var p=A;for(int i=1;i<=128;i++){var q=At(i/128f);var d=q-p;d.y=0;n+=d.magnitude;p=q;}return n;}}
  internal bool Valid()=>Finite(A)&&Finite(B)&&Finite(C)&&Finite(D)&&HorizontalLength>1e-5f;
  internal bool Prepare(Stair style,out string error){
-  error="";float height=D.y-A.y;bool vertical=Mathf.Abs(B.y-Mathf.Lerp(A.y,D.y,1f/3))>.001f||Mathf.Abs(C.y-Mathf.Lerp(A.y,D.y,2f/3))>.001f;if(Mathf.Abs(height)<.001f&&!vertical)return true;
+  error="";float height=D.y-A.y;bool vertical=Mathf.Abs(B.y-Mathf.Lerp(A.y,D.y,1f/3))>.001f||Mathf.Abs(C.y-Mathf.Lerp(A.y,D.y,2f/3))>.001f;if(Mathf.Abs(height)<.001f&&!vertical&&WidthA==WidthB)return true;
   SourceLength=HorizontalLength;
-  Source=new Stair{Width=style.Width,Style=style.Style,Railing=style.Railing,Ramp=style.Ramp,AutoLandings=style.AutoLandings,GroundB=new Vector3(0,height,SourceLength)};
-  if(vertical){if(!VerticalCurvePlan.Build(this,style,out Profile,out error))return false;Source.RenderPlan=Profile;return true;}
+  Source=new Stair{Width=WidthA==0?style.Width:WidthA,EndWidth=WidthB,Style=style.Style,Railing=style.Railing,Ramp=style.Ramp,AutoLandings=style.AutoLandings,GroundB=new Vector3(0,height,SourceLength)};
+  if(vertical){if(!VerticalCurvePlan.Build(this,style,out Profile,out error))return false;Profile.SizeSegment(0,0,Vector3.zero,Source.GroundB,Source.Width,Source.FinishWidth);Source.RenderPlan=Profile;return true;}
   return RoutePlan.Build(Source,out Profile,out error);
  }
  // Native BuildCurveMatrix stores a cubic longitudinal coordinate in its w row.

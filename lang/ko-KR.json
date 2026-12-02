@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "새 계단",
+  "StairBuilder.pointWidth": "선택한 점의 폭",
   "StairBuilder.width": "계단 전체 폭",
   "StairBuilder.startPoint": "시작점",
   "StairBuilder.endPoint": "끝점",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "높이 내리기",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "높이 내리기",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "높이 내리기",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "스냅 범위 (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "경로점이 정렬선이나 도로 가장자리에 붙는 거리입니다.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "성능 진단 로그",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "생성 단계와 선택·유지 비용을 측정합니다. 10초마다 요약하며 최대 약24MB를 순환 보관합니다. 측정할 때만 켜세요.",
   "StairBuilder.addSupport": "여기에 지지대 추가",

@@ -30,6 +30,6 @@ public partial class StairSystem {
   if(p.z<=0||p.x<0||p.x>1||p.y<0||p.y>1)return "";
   return string.Format(CultureInfo.InvariantCulture,"{0:F3},{1:F3},{2}",p.x*100,(1-p.y)*100,command);
  }
- void MoveWhole(){if(CanStoreTemplate)StartGroup(Draft.Copy(),true);}
+ void MoveWhole(){if(CanStoreTemplate)StartGroup(Draft,true);}
 }
 }

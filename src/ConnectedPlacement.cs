@@ -17,7 +17,7 @@ public partial class StairSystem {
   if(oldPads.Count!=newPads.Count)return true;
   for(int i=0;i<oldPads.Count;i++){
    var a=oldPads[i];var b=newPads[i];
-   if(!a.Center.Equals(b.Center)||!a.Forward.Equals(b.Forward)||a.Width!=b.Width||a.Length!=b.Length)return true;
+   if(!a.Center.Equals(b.Center)||!a.Forward.Equals(b.Forward)||a.WidthDelta!=b.WidthDelta||a.Width!=b.Width||a.Length!=b.Length)return true;
   }
   return false;
  }

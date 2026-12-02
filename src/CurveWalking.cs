@@ -7,25 +7,27 @@ internal sealed class WalkingTopologyException:InvalidOperationException {intern
 internal static class CurveWalking {
  internal static WalkingPlan Build(RoutePlan plan,float width){
   var center=new List<Vector3>();
-  void Add(Vector3 p){p+=Vector3.up*WalkProfile.Clearance;if(center.Count==0||(center[center.Count-1]-p).sqrMagnitude>1e-8f)center.Add(p);}
+  var widths=new List<float>();
+  void Add(Vector3 p,float w){p+=Vector3.up*WalkProfile.Clearance;if(center.Count==0||(center[center.Count-1]-p).sqrMagnitude>1e-8f){center.Add(p);widths.Add(w);}}
   for(int segment=0;segment<plan.Waypoints.Length-1;segment++){
-   var start=plan.Waypoints[segment];var end=plan.Waypoints[segment+1];Add(start);
+   var start=plan.Waypoints[segment];var end=plan.Waypoints[segment+1];float wa=plan.NodeWidths?[segment]??width,wb=plan.NodeWidths?[segment+1]??width;Add(start,wa);
    var curve=plan.Curves.Find(c=>c.Segment==segment);
-   if(curve!=null){int n=Math.Min(128,curve.Samples);for(int i=0;i<=n;i++)Add(curve.SurfaceAt(i/(float)n));}
+   if(curve!=null){int n=Math.Min(128,curve.Samples);for(int i=0;i<=n;i++)Add(curve.SurfaceAt(i/(float)n),curve.WidthAt(i/(float)n,width));}
    else {
-    var points=new List<Vector3>();foreach(var run in plan.Runs)if(run.SupportId/16==segment){points.Add(run.A);points.Add(run.B);}
-    var axis=end-start;axis.y=0;points.Sort((a,b)=>Vector3.Dot(a-start,axis).CompareTo(Vector3.Dot(b-start,axis)));foreach(var p in points)Add(p);
+    var points=new List<(Vector3 p,float w)>();foreach(var run in plan.Runs)if(run.SupportId/16==segment){points.Add((run.A,run.WidthAt(0,width)));points.Add((run.B,run.WidthAt(1,width)));}
+    foreach(var pad in plan.Pads)if(pad.SupportId==100+segment){var half=pad.Forward*(pad.Length*.5f);points.Add((pad.Center-half,pad.Width-pad.WidthDelta*.5f));points.Add((pad.Center+half,pad.Width+pad.WidthDelta*.5f));}
+    var axis=end-start;axis.y=0;points.Sort((a,b)=>Vector3.Dot(a.p-start,axis).CompareTo(Vector3.Dot(b.p-start,axis)));foreach(var p in points)Add(p.p,p.w);
    }
-   Add(end);
+   Add(end,wb);
   }
   if(center.Count<2)throw new WalkingTopologyException("Walking corridor has no length");
-  int count=center.Count;var left=new Vector3[count];var right=new Vector3[count];float half=width*.5f-.30f;
+  int count=center.Count;var left=new Vector3[count];var right=new Vector3[count];
   Vector3 Side(Vector3 d){d.y=0;if(d.sqrMagnitude<1e-8f)throw new WalkingTopologyException("Walking corridor has a vertical or collapsed section");return Vector3.Cross(Vector3.up,d.normalized);}
   for(int i=0;i<count;i++){
    var before=Side(i==0?center[1]-center[0]:center[i]-center[i-1]);var after=Side(i==count-1?center[i]-center[i-1]:center[i+1]-center[i]);var sum=before+after;
    if(sum.sqrMagnitude<.001f)throw new WalkingTopologyException("Walking corridor reverses at a point");
    var side=sum.normalized;float denominator=Vector3.Dot(side,after);if(denominator<.1f)throw new WalkingTopologyException("Walking corridor corner overlaps itself");
-   var offset=side*(half/denominator);left[i]=center[i]-offset;right[i]=center[i]+offset;
+   var offset=side*((widths[i]*.5f-.30f)/denominator);left[i]=center[i]-offset;right[i]=center[i]+offset;
   }
   // Retain both sides together; 5 cm 3D tolerance preserves slope/landing changes.
   var keep=new bool[count];keep[0]=keep[count-1]=true;

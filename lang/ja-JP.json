@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "階段を新設",
+  "StairBuilder.pointWidth": "選択点の幅",
   "StairBuilder.width": "階段の全幅",
   "StairBuilder.startPoint": "始点",
   "StairBuilder.endPoint": "終点",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "高さを下げる",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "高さを下げる",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "高さを下げる",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "スナップ距離 (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "経路上の点がガイド線や道路の端に吸着する距離です。",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "性能診断ログ",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "生成・選択・保守の処理時間を計測します。10秒ごとに集計し、約24 MBでログを切り替えます。計測時のみ有効にしてください。",
   "StairBuilder.addSupport": "ここに支柱を追加",

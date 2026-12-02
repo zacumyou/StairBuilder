@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "Ngazi mpya",
+  "StairBuilder.pointWidth": "Upana kwenye nukta",
   "StairBuilder.width": "Upana wa ngazi",
   "StairBuilder.startPoint": "Mwanzo",
   "StairBuilder.endPoint": "Mwisho",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "Punguza kimo",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Punguza kimo",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "Punguza kimo",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Umbali wa kulinganisha (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "Umbali ambao nukta hunasa kwenye mstari wa mwongozo au ukingo wa barabara.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Kufanya rekodi za utambuzi wa utendaji",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "Kupima ujenzi, uteuzi na gharama za matengenezo. muhtasari kila sekunde 10; rotate kuhusu 24 MB. Kuwezesha tu wakati wa kupima.",
   "StairBuilder.addSupport": "Ongeza msaada hapa",

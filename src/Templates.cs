@@ -8,6 +8,55 @@ public partial class StairSystem {
  internal string TemplatesJson=>Library.Json();
  internal float TemplateDraftLength{get{float length=0;if(Draft!=null)for(int i=1;i<Draft.Points.Count;i++){var d=Draft.Point(i)-Draft.Point(i-1);d.y=0;length+=d.magnitude;}return length;}}
  internal bool GroupPlacement=>groupSource!=null;Stair groupSource;Vector3 groupAnchor;float groupAngle,groupLift;bool groupMove,selectCopyAfterPlacement;float groupMoveHeight;
+ Vector3 groupPivot,groupCursorOffset;
+ bool rotationPressed,rebaseCursor;
+ CopyRotationGesture rotationGesture;
+ internal static Vector3 CopyPivot(Stair stair){
+  var bounds=new Bounds(stair.A,Vector3.zero);
+  for(int i=1;i<stair.Points.Count;i++){
+   bounds.Encapsulate(stair.Point(i));
+   if(!stair.Points[i-1].Curved)continue;
+   var curve=CurveSpan.From(stair,i-1);
+   for(int k=1;k<32;k++)bounds.Encapsulate(curve.At(k/32f));
+  }
+  return bounds.center;
+ }
+ internal bool FollowRotationCursor=>GroupPlacement&&!groupMove;
+ internal bool HasRotationInput(bool overWorld){
+  var mouse=UnityEngine.InputSystem.Mouse.current;
+  return mouse!=null&&(GroupPlacement||GizmoHeld)&&(rotationPressed||overWorld&&mouse.rightButton.wasPressedThisFrame);
+ }
+ internal void CopyRotationInput(Vector3? cursor){
+  var mouse=UnityEngine.InputSystem.Mouse.current;
+  var screen=mouse.position.ReadValue();
+  if(!rotationPressed){
+   rotationPressed=true;
+   rotationGesture.Begin(screen,GroupPlacement?groupAngle:gizmoAngle);
+  }
+  if(GroupPlacement){
+   if(rotationGesture.Sample(screen,cursor,FollowRotationCursor,ref groupAnchor,ref groupAngle))PositionGroup();
+  }else{
+   var position=gizmoPosition;
+   if(rotationGesture.Sample(screen,cursor,false,ref position,ref gizmoAngle)){
+    PositionGizmo(position);
+   }
+  }
+  if(!mouse.rightButton.isPressed){
+   rotationPressed=false;
+   if(rotationGesture.Dragged){if(GroupPlacement)rebaseCursor=groupMove;else Rebuild();}
+   else if(GroupPlacement)Enqueue("cancel");
+  }
+ }
+ void FinishPendingCopy(){
+  int placedId=CommitPendingCopy();if(placedId==0)return;
+  Open=false;World.GetOrCreateSystemManaged<Game.Tools.ToolSystem>().activeTool=World.GetOrCreateSystemManaged<Game.Tools.DefaultToolSystem>();DetailId=placedId;
+ }
+ internal Stair GuideDesign=>GroupPlacement?groupSource:GizmoHeld&&rotationPressed?gizmoSource:Draft;
+ Matrix4x4 RigidGuideTransform(){
+  var rotation=Quaternion.Euler(0,GroupPlacement?groupAngle:gizmoAngle,0);
+  var offset=GroupPlacement?groupAnchor+groupPivot-rotation*groupPivot+Vector3.up*groupLift:gizmoPosition-rotation*gizmoOrigin;
+  return Matrix4x4.TRS(offset,rotation,Vector3.one);
+ }
  internal bool CanStoreTemplate=>Draft!=null&&HaveA&&HaveB&&MovingPoint<0&&!DraggingWidth&&!GizmoHeld&&Draft.Solve(out _,out _,out _,out _);
  void LibraryCommand(string json){
   try{var cmd=JObject.Parse(json);string action=(string)cmd["action"],id=(string)cmd["id"],name=(string)cmd["name"];
@@ -28,25 +77,25 @@ public partial class StairSystem {
    else if(action=="delete"){Library.Delete(id);Status="templateDeleted";}
   }catch(ArgumentException e){Status=e.Message.StartsWith("template")?e.Message:"templateError";}catch(Exception e){Status="templateError";Mod.Log.Error(e,"Template operation failed; library preserved");}
  }
- void CopyDraft(){if(CanStoreTemplate)StartGroup(Draft.Copy(),selectWhole:true);}
+ void CopyDraft(){if(CanStoreTemplate)StartGroup(Draft,selectWhole:true);}
  void StartGroup(Stair source,bool move=false,bool selectWhole=false){
-  var relative=StairTemplate.From(source,"copy").Create();Cancel();Open=true;Activate();groupSource=relative;PlayStairSound(5);groupAngle=groupLift=0;groupAnchor=source.A;
+  var relative=StairTemplate.From(source,"copy").Create();Cancel();Open=true;Activate();groupSource=relative;PlayStairSound(5);groupAngle=groupLift=0;groupAnchor=source.A;groupPivot=CopyPivot(relative);groupCursorOffset=Vector3.zero;rebaseCursor=false;
   selectCopyAfterPlacement=selectWhole;groupMove=move;groupMoveHeight=source.A.y;
   Draft=relative.Copy();if(move)Draft.Id=source.Id;Width=Draft.Width;HaveA=true;HaveB=false;ActivePoint=0;MovingPoint=0;addObjects=addNetworks=!move;Status=move?"placeMove":"placeCopy";PositionGroup();
  }
- void PositionGroup(){
+ void PositionGroup(bool settle=false){
   if(!GroupPlacement||Draft==null)return;var rotation=Quaternion.Euler(0,groupAngle,0);var terrain=World.GetOrCreateSystemManaged<Game.Simulation.TerrainSystem>().GetHeightData();
-  for(int i=0;i<Draft.Points.Count;i++){var position=groupAnchor+rotation*groupSource.Point(i)+Vector3.up*groupLift;float ground=Game.Simulation.TerrainUtils.SampleHeight(ref terrain,(Unity.Mathematics.float3)position);Draft.Points[i].AtHeight(new Vector3(position.x,ground,position.z),position.y);Draft.Points[i].HandleOut=rotation*groupSource.Points[i].HandleOut;Draft.Points[i].HandleIn=rotation*groupSource.Points[i].HandleIn;}
+  for(int i=0;i<Draft.Points.Count;i++){var position=groupAnchor+groupPivot+rotation*(groupSource.Point(i)-groupPivot)+Vector3.up*groupLift;float ground=i==0||settle?Game.Simulation.TerrainUtils.SampleHeight(ref terrain,(Unity.Mathematics.float3)position):Draft.Points[i].Ground.y;Draft.Points[i].AtHeight(new Vector3(position.x,ground,position.z),position.y);Draft.Points[i].HandleOut=rotation*groupSource.Points[i].HandleOut;Draft.Points[i].HandleIn=rotation*groupSource.Points[i].HandleIn;}
  }
  void CursorGroup(Vector3 point,bool click){
-  if(groupMove)point.y=groupMoveHeight;groupAnchor=point;PositionGroup();if(click){
-   var source=groupSource;bool move=groupMove,whole=selectCopyAfterPlacement;
+  if(groupMove)point.y=groupMoveHeight;
+  if(rebaseCursor){groupCursorOffset=groupAnchor-point;groupCursorOffset.y=0;rebaseCursor=false;}
+  point+=groupCursorOffset;
+  if(groupAnchor!=point||click){groupAnchor=point;PositionGroup(click);}if(click){
+   bool whole=selectCopyAfterPlacement;selectCopyAfterPlacement=false;
    groupSource=null;groupMove=false;MovingPoint=-1;HaveB=true;Status="adjust";Rebuild();
    if(whole){
-    int placedId=Draft.Id>0?Draft.Id:nextId;Commit();
-    if(Draft!=null){groupSource=source;groupMove=move;MovingPoint=0;HaveB=false;return;}
-    // Leave the point editor only after native placement succeeds.
-    Open=false;World.GetOrCreateSystemManaged<Game.Tools.ToolSystem>().activeTool=World.GetOrCreateSystemManaged<Game.Tools.DefaultToolSystem>();DetailId=placedId;return;
+    pendingCopyDesign=Draft.Copy();return;
    }
    ResetAddedPointSnaps();if(Draft.Id>0&&visuals.TryGetValue(Draft.Id,out var original))original.Root.SetActive(false);PlayStairSound(1);
   }

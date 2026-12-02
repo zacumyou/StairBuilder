@@ -9,11 +9,17 @@ internal sealed class WalkingPlan {
  internal readonly List<Strip> Areas=new List<Strip>();
  internal readonly List<Vector3> Junctions=new List<Vector3>();
  internal void Add(Vector3 a,Vector3 b,float width){Areas.Add(new Strip{A=a,B=b,Width=width});}
+ void AddTaper(Vector3 a,Vector3 b,float wa,float wb){
+  if(wa==wb){Add(a,b,wa);return;}
+  var side=Vector3.Cross(Vector3.up,b-a).normalized;
+  var start=side*(wa*.5f-.30f);var end=side*(wb*.5f-.30f);
+  Areas.Add(new Strip{A=a,B=b,Width=(wa+wb)*.5f,Outline=new[]{a-start,a+start,b+end,b-end}});
+ }
  internal static WalkingPlan Build(RoutePlan plan,float width){
   if(plan.Curves.Count>0)return CurveWalking.Build(plan,width);
   var result=new WalkingPlan();
-  foreach(var run in plan.Runs){var p=WalkProfile.Run(run);result.Add(p[0],p[1],width);}
-  foreach(var pad in plan.Pads){var p=WalkProfile.Pad(pad);result.Add(p[0],p[2],pad.Width);
+  foreach(var run in plan.Runs){var p=WalkProfile.Run(run);result.AddTaper(p[0],p[1],run.WidthAt(0,width),run.WidthAt(1,width));}
+  foreach(var pad in plan.Pads){var p=WalkProfile.Pad(pad);result.AddTaper(p[0],p[2],pad.Width-pad.WidthDelta*.5f,pad.Width+pad.WidthDelta*.5f);
    // Turning waypoints remain connection anchors across inset corridor joins.
    // Automatic rest centers do not connect separate areas and need no marker.
    if(pad.SupportId<100&&Vector3.Dot(pad.Openings[0],pad.Openings[1])>-.9999f)result.Junctions.Add(p[1]);
@@ -34,7 +40,7 @@ internal sealed class WalkingPlan {
     int n=outline.Length/2;
     outline[end==0?0:n-1]-=direction*.35f;
     outline[end==0?outline.Length-1:n]-=direction*.35f;
-   }else layout.Add(p-direction*.35f,p,stair.Width);
+   }else layout.Add(p-direction*.35f,p,end==0?stair.Width:stair.FinishWidth);
   }
   if(contactMask!=0){
    if(stair.HasCurves&&layout.Areas.Count==1&&!CurveWalking.Simple(layout.Areas[0].Outline))throw new WalkingTopologyException("Walking corridor overlaps after connection extension");

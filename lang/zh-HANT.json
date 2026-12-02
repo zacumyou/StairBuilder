@@ -1,6 +1,7 @@
 {
   "StairBuilder.title": "Stair Builder",
   "StairBuilder.new": "新建樓梯",
+  "StairBuilder.pointWidth": "選取點寬度",
   "StairBuilder.width": "樓梯總寬",
   "StairBuilder.startPoint": "起點",
   "StairBuilder.endPoint": "終點",
@@ -156,6 +157,8 @@
   "Options.OPTION[StairBuilder.StairBuilder.Mod/Lower/binding]": "降低高度",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "降低高度",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.LowerKey]": "降低高度",
+  "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "吸附距離 (m)",
+  "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.SnapRadius]": "路徑點吸附到參考線或道路邊緣的距離。",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "效能診斷日誌",
   "Options.OPTION_DESCRIPTION[StairBuilder.StairBuilder.Mod.Settings.PerformanceLogging]": "記錄構建、選擇及維護耗時。每 10 秒彙總，日誌約 24 MB 時輪換。僅在測量時啟用。",
   "StairBuilder.addSupport": "在此新增支柱",

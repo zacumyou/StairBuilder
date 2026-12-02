@@ -86,6 +86,7 @@ public partial class StairSystem {
  }
  bool CancelPointMove(){
   if(beforePointMove==null||Draft==null||MovingPoint<0)return false;
+  beforePointMove.Width=Draft.Points[MovingPoint].Width;
   Draft.Points[MovingPoint]=beforePointMove;beforePointMove=null;anchorPointMove=false;
   DraggingPoint=false;dragCandidate=-1;MovingPoint=-1;placementHeight=null;heightReference=0;Rebuild();return true;
  }

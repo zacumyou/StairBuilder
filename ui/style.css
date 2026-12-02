@@ -79,7 +79,7 @@
 /* Gameface: explicit rows avoid percentage flex-basis plus padding overflow. */
 .points{display:block;width:auto;}.pointRow{display:flex;width:100%;margin-bottom:5rem;}.pointRow>.point{flex:1 1 0;width:0;min-width:0;margin:0;padding:8rem 6rem;}.pointRow>.point:first-child{margin-right:0;}.pointRow>.point+.point{margin-left:6rem;}.pointRow>.point>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .heightLabel{justify-content:space-between;width:100%;}.heightLabelText{display:flex;align-items:center;min-width:0;flex:1;}.zeroHeight{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:25rem;height:25rem;margin-left:8rem;padding:0;background-color:transparent;border:0;}.zeroHeight>.icon{width:22rem;height:22rem;margin:0;opacity:1;}.zeroHeight:hover{background-color:#ffffff12;border-radius:50%;}
-.snapLabel{margin-right:4rem;flex-shrink:0;}.snapIcon{width:22rem;height:27rem;margin-right:2rem;padding:0;}.snapIcon .icon{width:15rem;height:15rem;}.snapStepper{display:flex;align-items:center;justify-content:space-between;flex:1;min-width:0;height:27rem;margin-left:3rem;padding:0 2rem;border:1rem solid #526b79;border-radius:5rem;background-color:#1b2c36;}.snapStepper>button{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:16rem;height:25rem;padding:0;background-color:transparent;border:0;cursor:pointer;}.snapStepper>button>.icon{width:12rem;height:12rem;}.snapStepper>button:disabled{opacity:.25;cursor:default;}.snapStepper>button:hover{background-color:#ffffff12;}.snapStepper>span{flex:1;text-align:center;color:#c7dce7;font-size:10rem;white-space:nowrap;}
+.snapLabel{margin-right:4rem;flex-shrink:0;}.snapIcon{width:22rem;height:27rem;margin-right:2rem;padding:0;}.snapIcon .icon{width:15rem;height:15rem;}
 
 .templatePanel{display:flex;flex-direction:column;}.templateLabel{font-size:11rem;color:#a5bdcc;margin:7rem 0 4rem;}.templateNotice{font-size:11rem;color:#9cd5c3;margin:4rem 0;}.templateNotice.error{color:#f3b89c;}.templateEmpty{font-size:11rem;line-height:1.4;color:#9db5c4;margin:8rem 0;}.templateList{max-height:300rem;}.templateRow{flex-shrink:0;}.templateName{display:flex;flex-direction:column;align-items:flex-start;flex:1 1 0;width:0;min-width:0;}.templateName>span,.templateName>small{width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.templateName>small{margin-top:4rem;}.templateIcon{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:23rem;height:27rem;padding:0;margin-left:2rem;}.templateIcon:hover{background-color:#ffffff12;border-radius:4rem;}.templateRow>.templateForm{width:100%;margin:0;}.templateForm>input{width:0;}.templateConfirm{display:flex;flex-direction:column;}.templateConfirm>.span{white-space:normal;}.templateConfirm .actions>.button{flex:1;width:0;}.templateConfirm .actions>.button+.button{margin-left:5rem;}
 .points{display:flex;flex-direction:column;flex-wrap:nowrap;}.pointRow{height:36rem;flex-shrink:0;}
@@ -109,7 +109,7 @@
 .historyActions .button:disabled .icon{opacity:.18;}
 .pointFloating .danger,.button.danger{background-color:rgba(142,56,56,.7);border-color:#a65b5b;color:#ffd5d5;}
 
-.styleCard,.railCard,.snapIcon,.zeroHeight,.snapSelect,.snapStepper,.colorEntry,.templatePanel,.templateForm input,.templateSearch{background-color:rgba(0,0,0,.25);border-color:rgba(255,255,255,.2);color:#ddd;}
+.styleCard,.railCard,.snapIcon,.zeroHeight,.snapSelect,.colorEntry,.templatePanel,.templateForm input,.templateSearch{background-color:rgba(0,0,0,.25);border-color:rgba(255,255,255,.2);color:#ddd;}
 .styleCard:hover,.railCard:hover{background-color:rgba(255,255,255,.12);border-color:#aaa;}
 .styleCard.selected,.railCard.selected,.snapIcon.enabled,.surfaceOptions .selected{background-color:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6);color:#fff;}
 .tabs>.tab.selected{border-bottom-color:#eee;color:#fff;}
@@ -190,8 +190,8 @@
 
 .landingControls{position:absolute;transform:translate(-50%,-130%);display:flex;padding:3rem;background-color:rgba(22,24,38,.92);border:1rem solid #9284b5;border-radius:5rem;z-index:21;}.landingControls .button{width:30rem;min-height:30rem;padding:5rem;margin:2rem;}.landingControls .icon{margin:0;}.landingGrip{cursor:ew-resize;}
 /* Shared mod UI, 2026-11-21. Game root rem controls scale. */
-.panel{--panel-width:360rem;--space:16rem;--text:14rem;--muted:12rem;--control:36rem;--small:28rem;width:var(--panel-width);max-width:calc(100vw - 32rem);max-height:calc(100vh - 48rem);display:flex;flex-direction:column;top:24rem;border:0;border-radius:20rem;background-color:rgba(23,29,39,.96);color:#edf2fa;font:var(--text) 'Noto Sans KR',sans-serif;animation:panelIn 180ms ease-out;}
-.panel *,.objectActions *,.landingControls *,.worldLoading{box-sizing:border-box;font-family:'Noto Sans KR',sans-serif;}
+.panel{--panel-width:360rem;--space:16rem;--text:14rem;--muted:12rem;--control:36rem;--small:28rem;width:var(--panel-width);max-width:calc(100vw - 32rem);max-height:calc(100vh - 48rem);display:flex;flex-direction:column;top:24rem;border:0;border-radius:20rem;background-color:rgba(23,29,39,.96);color:#edf2fa;font-size:var(--text);animation:panelIn 180ms ease-out;}
+.panel *,.objectActions *,.landingControls *,.worldLoading{box-sizing:border-box;}
 .panel img,.objectActions img,.landingControls img{pointer-events:none;}
 .panel .header{padding:16rem;background-color:transparent;border:0;flex-shrink:0;}
 .panel .title{font-size:20rem;}.panel .title .icon{width:22rem;height:22rem;}
@@ -225,9 +225,9 @@
 .panel .heightInput{width:68rem;height:32rem;font-size:16rem;background-color:#101722;border-radius:6rem;color:#edf2fa;}.panel .value{font-size:16rem;}.panel .value small{width:28rem;margin-left:8rem;text-align:left;font-size:12rem;color:#9eacc1;}
 .panel .zeroHeight{width:28rem;height:28rem;}.panel .zeroHeight .icon{width:18rem;height:18rem;}
 .panel .colorControl{border-color:#ffffff0c;}.panel .colorHeading{font-size:14rem;}.panel .colorEntry{border:0;background-color:#ffffff06;padding:8rem;}.panel .swatch{width:28rem;height:28rem;border:1rem solid #ffffff28;border-radius:7rem;}.panel .swatch.chosen{border-color:#eea14a;box-shadow:0 0 0 2rem #eea14a66;}
-.panel .snapDock{flex-wrap:wrap;margin-bottom:12rem;}.panel .snapDock .snapAll{font-size:12rem;min-height:28rem;color:#9eacc1;margin-right:8rem;}.panel .snapDock .snapAll.enabled{color:#a9ccff;}
+.panel .snapDock{width:100%;flex-wrap:nowrap;margin-bottom:12rem;}.panel .snapDock .snapAll{font-size:12rem;min-height:28rem;color:#9eacc1;margin-right:8rem;}.panel .snapDock .snapAll.enabled{color:#a9ccff;}
 .panel .snapIcon{width:28rem;height:28rem;margin:2rem;border:0;border-radius:7rem;opacity:1;background-color:#ffffff06;}.panel .snapIcon .icon{width:18rem;height:18rem;}.panel .snapIcon.enabled{background-color:#eea14a26;}
-.panel .snapStepper{flex:0 0 108rem;margin-left:auto;height:32rem;border:0;background-color:#ffffff06;}.panel .snapStepper>button{width:28rem;height:28rem;}.panel .snapStepper>button .icon{width:18rem;height:18rem;}.panel .snapStepper>span{font-size:12rem;}
+
 .panel.aiPanel{border:0;background-image:linear-gradient(135deg,#28588015,#7853ad12,#b0578612);}.panel.aiPanel .header{background-image:linear-gradient(110deg,#3278b026,#8450b32b,#a54c7f20);}
 .panel .aiControls{padding:14rem;border:0;border-radius:12rem;margin:12rem 0 16rem;background-image:linear-gradient(120deg,#32679520,#9b619020);}.panel .aiHeading{font-size:14rem;margin-bottom:12rem;}.panel .aiHeight{min-height:40rem;margin:12rem 0;}.panel .aiStepper .button{width:28rem;min-height:28rem;padding:5rem;background:transparent;}.panel .aiStepper .icon{width:18rem;height:18rem;}.panel .aiStepper>span{width:76rem;padding:0 8rem;}
 .panel .aiActions .button{font-size:12rem;margin:3rem 2rem;padding:8rem 6rem;}.panel .button.aiButton{background-image:linear-gradient(115deg,#285c80,#595094,#854b7a);color:#fff;}
@@ -240,10 +240,30 @@
 .panel .button:disabled,.panel .button:disabled:hover,.panel .historyActions .button:disabled,.panel .historyActions .button:disabled:hover{opacity:.2;filter:grayscale(1);background-color:transparent;}
 .panel .heightInput{appearance:textfield;-moz-appearance:textfield;padding:0 2rem;}.panel .heightInput::-webkit-inner-spin-button,.panel .heightInput::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
 
-.panel .snapDock .snapIcon{margin:0 2rem 0 0;}
+.panel .snapDock .snapIcon{width:100%;margin:0;}
+.panel .snapDock .snapMaster{flex:0 0 32rem;width:32rem;}
+.snapDivider{flex:0 0 1rem;height:18rem;margin:0 8rem;background-color:rgba(255,255,255,.28);}
+.snapSlot{display:flex;flex:1 1 0;min-width:0;}
+.snapSlot>*{width:100%;}
+.snapSlot+.snapSlot{margin-left:4rem;}
+.panel[dir=rtl] .snapSlot+.snapSlot{margin-left:0;margin-right:4rem;}
 .panel .choiceRow{display:flex;width:100%;margin-bottom:6rem;}
 .panel .choiceRow>*{flex:1 1 0;width:0;min-width:0;margin:0;}
 .panel .choiceRow>*+*{margin-left:6rem;}
 .panel .choiceRow button{height:66rem;min-height:66rem;padding:5rem 2rem;}
 .panel .choiceRow button img{width:40rem;height:26rem;margin:0 0 4rem;object-fit:contain;}
 .panel .choiceRow>div{padding:5rem 2rem;border:1rem solid transparent;pointer-events:none;}
+
+.pointWidth{display:flex;align-items:center;justify-content:space-between;margin:6rem 0 8rem}
+.pointWidth>span{display:flex;align-items:center;font-size:13rem}
+.pointWidth>span .icon{width:16rem;height:16rem;margin-inline-end:6rem}
+.pointWidth .heightControl{width:148rem;padding:4rem}
+.pointWidth .heightInput{width:48rem}
+.pointWidth .value small{width:auto;margin-left:3rem}
+.heightSteps{margin-top:8rem}
+.heightSteps{display:flex;align-items:center;justify-content:space-between}
+.heightSteps .heightControl{padding:4rem}
+.heightSteps .value{flex:0 0 auto;width:auto}
+.heightSteps .value small{width:auto;margin:0 5rem}
+
+.wholeWidth .heightInput{width:84rem}
