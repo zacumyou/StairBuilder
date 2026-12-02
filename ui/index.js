@@ -1,4 +1,4 @@
-﻿import nativeSnapAll from './icons/snap-native-All.svg';
+import nativeSnapAll from './icons/snap-native-All.svg';
 import nativeSnapObjectSurface from './icons/snap-native-ObjectSurface.svg';
 import nativeSnapNetSide from './icons/snap-native-NetSide.svg';
 import nativeSnapStraightDirection from './icons/snap-native-StraightDirection.svg';
@@ -8,7 +8,7 @@ import undoIcon from './icons/undo.svg';
 import redoIcon from './icons/redo.svg';
 import './panel-layout.js';
 import React from 'react';
-import {floatingPosition} from './floating-position';
+import {floatingPosition,placeFloating} from './floating-position';
 import railClassic from './icons/rail-classic.svg';
 import railModern from './icons/rail-modern.svg';
 import railOld from './icons/rail-old.svg';
@@ -30,7 +30,8 @@ import {bindValue,useValue,trigger} from 'cs2/api';
 
 import {useLocalization} from 'cs2/l10n';
 
-import {FloatingButton,Tooltip,Scrollable} from 'cs2/ui';
+import {Button,FloatingButton,PanelSection,PanelSectionRow,Tooltip,Scrollable} from 'cs2/ui';
+import {getModule} from 'cs2/modding';
 
 import icon from './stairs.svg';
 
@@ -109,7 +110,7 @@ function appearanceChoices(cards) {
  }
  return h('div',{className:'appearanceChoices'},rows);
 }
-function Loading({t,anchor}){const p=(anchor||'').split(',').map(Number);if(p.length!==2||!p.every(Number.isFinite))return null;return h('div',{className:'worldLoading',style:{left:p[0]+'%',top:p[1]+'%'},role:'status','aria-live':'polite'},h('span',{className:'loadingSweep','aria-hidden':true}),h('span',{className:'loadingText'},t('loading')));}
+function Loading({t,anchor,boxRef}){const p=(anchor||'').split(',').map(Number);if(p.length!==2||!p.every(Number.isFinite))return null;return h('div',{ref:boxRef,className:'worldLoading',style:{left:p[0]+'%',top:p[1]+'%'},role:'status','aria-live':'polite'},h('span',{className:'loadingSweep','aria-hidden':true}),h('span',{className:'loadingText'},t('loading')));}
 function LandingControls({raw,t}){const a=JSON.parse(raw||'{}'),p=a.landing;if(!a.active||!p)return null;
  return h('div',{className:'landingControls',style:{left:p.x+'%',top:p.y+'%'}},h('button',{className:'button',disabled:p.dragging,title:t('landingShorten'),'aria-label':t('landingShorten'),onClick:()=>send('aiLandingStep:'+p.i+':-1')},glyph('minus')),h('button',{className:'button landingGrip',title:t('landingDrag'),'aria-label':t('landingDrag'),onMouseDown:e=>{if(e.button===0){e.preventDefault();e.stopPropagation();send('aiLandingDrag:'+p.i);}}},glyph('width')),h('button',{className:'button',disabled:p.dragging,title:t('landingExtend'),'aria-label':t('landingExtend'),onClick:()=>send('aiLandingStep:'+p.i+':1')},glyph('plus')));
 }
@@ -237,17 +238,38 @@ function CurvePrototypePanel({raw,t,panelPosition}){
     h('small',null,t('curveSession')))));
 }
 
-function CurveControls({raw,t,handles=false,draft=false,next=false}){
+function CurveControls({raw,t,handles=false,draft=false,next=false,markersRef}){
  let data;try{data=JSON.parse(raw);}catch{return null;}
  if(next)return h('div',null,h('small',null,t('curveNextSegment')),h('div',{className:'segments'},[false,true].map(value=>h('button',{key:String(value),className:'segment'+(data.nextEnabled===value?' selected':''),onClick:()=>send('curveNext:'+(value?'1':'0'))},t(value?'curveMode':'straightMode')))));
  if(!handles&&!data.newSegment)return null;
- if(handles)return h('div',{className:'markers'},data.handles.map(p=>h('button',{key:p.i,className:'marker curveMarker curveHandle',style:{left:p.x+'%',top:p.y+'%'},onMouseDown:e=>{if(e.button===0){e.preventDefault();e.stopPropagation();send('curveHandle:'+p.i);}}},'H'+(p.i+1)+(data.selectedHandle===p.i?' ↕':''))));
+ if(handles)return h('div',{ref:markersRef,className:'markers'},data.handles.map(p=>h('button',{key:p.i,className:'marker curveMarker curveHandle',style:{left:p.x+'%',top:p.y+'%'},onMouseDown:e=>{if(e.button===0){e.preventDefault();e.stopPropagation();send('curveHandle:'+p.i);}}},'H'+(p.i+1)+(data.selectedHandle===p.i?' ↕':''))));
  return h('div',null,h('div',{className:'segments'},[false,true].map(value=>h('button',{key:String(value),className:'segment'+(data.enabled===value?' selected':''),disabled:!data.allowed,'aria-pressed':data.enabled===value,onClick:()=>{if(data.enabled!==value)send('curveToggle');}},t(value?'curveMode':'straightMode')))),
  draft?h('small',null,t('curveSegment')+' '+data.segment):null,
  draft&&data.enabled?h('button',{className:'button quiet',onClick:()=>send('curveReset')},t('curveStraight')):null,
  null);
 }
 function CurveStatus({raw,t}){let data;try{data=JSON.parse(raw);}catch{return null;}return data.error?h('p',{className:'error'},t('curveError')+' '+data.error):data.preparing?h('p',null,t('curvePreparing')):null;}
+// Stairs are selected as a whole by the mod. Mount the game's inspector shell
+// without binding its entity actions to one of the stair's walking areas.
+function StairInspector({s,t}){
+ const Panel=getModule('game-ui/common/panel/panel.tsx','Panel');
+ const TitleBar=getModule('game-ui/common/panel/panel-title-bar.tsx','PanelTitleBar');
+ const Navigation=getModule('game-ui/common/focus/auto-navigation-scope.tsx','AutoNavigationScope');
+ const hud=getModule('game-ui/game/components/game-main-screen.module.scss','classes');
+ const layout=getModule('game-ui/game/components/selected-info-panel/selected-info-panel.module.scss','classes');
+ const theme=getModule('game-ui/game/themes/selected-info-panel.module.scss','classes');
+ const actionTheme=getModule('game-ui/game/components/selected-info-panel/shared-components/primary-button/section-primary-button.module.scss','classes');
+ const action=(label,cmd,icon,variant='')=>h(Button,{theme:actionTheme,className:'inspectorAction '+variant,onSelect:()=>send(cmd)},glyph(icon),h('span',null,t(label)));
+ const min=Number(s.detailWidth).toFixed(1),max=Number(s.detailEndWidth).toFixed(1);
+ return h('div',{className:hud.infoLayout+' inspectorDock',dir:t('textDirection')==='rtl'?'rtl':'ltr'},
+  h(Panel,{theme,className:layout.selectedInfoPanel,header:h(TitleBar,null,'Stair Builder'),onClose:()=>send('detailClose'),showCloseHint:'Close'},
+   h(Navigation,null,h(Scrollable,{className:layout.scrollable,vertical:true,horizontal:false},
+    h(PanelSection,null,h(PanelSectionRow,{left:t('width'),right:h('bdi',{dir:'ltr'},(min===max?min:min+'–'+max)+' m'),noShrinkRight:true})),
+    h(PanelSection,{disableFocus:true},h('div',{className:'inspectorActions'},
+     action('edit','detailEdit','edit','inspectorEdit'),action('copy','detailCopy:'+s.detailId,'copy'),
+     action('moveWhole','detailMove','move'),action('delete','detailDelete','trash','inspectorDelete')))))));
+}
+
 function App(){
 
  const s={};for(const k of Object.keys(bindings))s[k]=useValue(bindings[k]);
@@ -257,6 +279,41 @@ function App(){
  const [tab,setTab]=React.useState('layout');
  const [libraryOpen,setLibraryOpen]=React.useState(false);
  const [saveOpen,setSaveOpen]=React.useState(false);
+ const bar=React.useRef(null),popover=React.useRef(null),pointBox=React.useRef(null),supportBox=React.useRef(null),loadingBox=React.useRef(null);
+ const waypoints=React.useRef(null),curveHandles=React.useRef(null),widthGrip=React.useRef(null);
+ const layoutExtras=React.useCallback(()=>{
+  const nodes=[pointBox.current,supportBox.current,loadingBox.current].filter(Boolean);
+  if(!nodes.length)return;
+  const fixed=[bar.current,popover.current,panelPosition.panel.current,widthGrip.current,widthGrip.current?.lastElementChild];
+  for(const group of [waypoints.current,curveHandles.current]){
+   if(group)fixed.push(...Array.from(group.children));
+  }
+  const occupied=fixed.filter(Boolean).map(n=>n.getBoundingClientRect());
+  // Read before writing. Undo our previous margins to recover each world anchor.
+  const placements=nodes.map(node=>{
+   const r=node.getBoundingClientRect(),style=node.style;
+   const left=r.left-(parseFloat(style.marginLeft)||0),top=r.top-(parseFloat(style.marginTop)||0);
+   const next=placeFloating({left,top,width:r.width,height:r.height},occupied,viewport);
+   if(next)occupied.push(next);
+   return [style,next?(next.left-left)+'px':'',next?(next.top-top)+'px':'',next?'':'hidden'];
+  });
+  for(const [style,x,y,visibility] of placements){
+   if(style.marginLeft!==x)style.marginLeft=x;
+   if(style.marginTop!==y)style.marginTop=y;
+   if(style.visibility!==visibility)style.visibility=visibility;
+  }
+ },[viewport,panelPosition.panel]);
+ React.useLayoutEffect(layoutExtras);
+ React.useLayoutEffect(()=>{
+  if(!popover.current)return;
+  let observer;
+  if(typeof ResizeObserver==='function'){
+   observer=new ResizeObserver(layoutExtras);observer.observe(popover.current);
+  }else if(typeof MutationObserver==='function'){
+   observer=new MutationObserver(layoutExtras);observer.observe(popover.current,{subtree:true,childList:true,characterData:true});
+  }else return;
+  return ()=>observer.disconnect();
+ },[layoutExtras,saveOpen,s.canStoreTemplate,s.open]);
  React.useEffect(()=>{if(s.groupPlacement||s.moving>=0||(!s.open&&!s.detailId))setSaveOpen(false);},[s.groupPlacement,s.moving,s.open,s.detailId]);
  React.useEffect(()=>{if(s.templateTest){try{setLibraryOpen(JSON.parse(s.templateTest).action!=='close');}catch{}}},[s.templateTest]);
  React.useEffect(()=>{if(s.groupPlacement){setLibraryOpen(false);setTab('layout');}},[s.groupPlacement]);
@@ -264,7 +321,6 @@ function App(){
  React.useEffect(()=>send('view:'+tab),[tab,s.draft]);
  const {translate}=useLocalization();const t=k=>translate('StairBuilder.'+k,k);
 
- const formatWidths=(a,b)=>Number(a).toFixed(1)+(a===b?'':'–'+Number(b).toFixed(1))+' m';
  const mixedWidth=s.minWidth!==s.maxWidth;
  const widthNumber=(label,command,value,placeholder)=>h('input',{key:command+'/'+value+'/'+(placeholder||''),type:'number',min:1,max:32,step:.1,
   className:'heightInput',defaultValue:value,placeholder,'aria-label':label,onFocus:e=>e.target.select(),onBlur:e=>{
@@ -284,27 +340,21 @@ function App(){
 
  const iconButton=(label,command,name,disabled=false)=>h('button',{className:'button iconButton'+(disabled?' disabledAction':''),disabled,'aria-disabled':disabled,onClick:()=>{if(!disabled)send(command);},'aria-label':label,title:label,style:undefined},glyph(name));
 
- const pointButton=value=>{
+ const pointButton=(value,boxRef)=>{
   const parts=value.split(','),command=parts[2];if(parts.length!==3)return null;
   const end=command==='addPoint',scale=viewport[2],size=(end&&s.pointCount>2?87:48)*scale;
-  return h('div',{className:'pointFloating',style:{left:Math.max(8,Math.min(viewport[0]-size-8,Number(parts[0])*viewport[0]/100+28*scale))+'px',top:Math.max(8,Math.min(viewport[1]-48*scale-8,Number(parts[1])*viewport[1]/100-24*scale))+'px'}},h(Tooltip,{tooltip:t(command)},h('button',{className:'objectAction'+(command==='deleteSupport'?' danger':''),disabled:end&&s.pointCount>=32,onClick:()=>send(command),'aria-label':t(command)},glyph(command==='deleteSupport'?'trash':command==='addSupport'?'support':'plus'))),end&&s.pointCount>2?h(Tooltip,{tooltip:t('deleteEndPoint')},h('button',{className:'objectAction danger',onClick:()=>send('undoPoint'),'aria-label':t('deleteEndPoint')},glyph('trash'))):null);
+  return h('div',{ref:boxRef,className:'pointFloating',style:{left:Math.max(8,Math.min(viewport[0]-size-8,Number(parts[0])*viewport[0]/100+28*scale))+'px',top:Math.max(8,Math.min(viewport[1]-48*scale-8,Number(parts[1])*viewport[1]/100-24*scale))+'px'}},h(Tooltip,{tooltip:t(command)},h('button',{className:'objectAction'+(command==='deleteSupport'?' danger':''),disabled:end&&s.pointCount>=32,onClick:()=>send(command),'aria-label':t(command)},glyph(command==='deleteSupport'?'trash':command==='addSupport'?'support':'plus'))),end&&s.pointCount>2?h(Tooltip,{tooltip:t('deleteEndPoint')},h('button',{className:'objectAction danger',onClick:()=>send('undoPoint'),'aria-label':t('deleteEndPoint')},glyph('trash'))):null);
  };
- const pointFloating=pointButton(s.pointAction),supportFloating=pointButton(s.supportAction);
+ const pointFloating=pointButton(s.pointAction,pointBox),supportFloating=pointButton(s.supportAction,supportBox);
  const anchor=s.floatingActions.split(',').map(Number);
  const actionPosition=floatingPosition(anchor,viewport,saveOpen);
- const floating=actionPosition?h('div',{className:'objectActions',style:actionPosition},
+ const floating=actionPosition?h('div',{ref:bar,className:'objectActions',style:actionPosition},
   h('div',{className:'objectActionBar'},
    (s.open?s.editing:s.detailId>0)?h(Tooltip,{tooltip:t('copy')},h('button',{className:'objectAction',onClick:()=>{setSaveOpen(false);send(s.open?'copy':'detailCopy:'+s.detailId);},'aria-label':t('copy')},glyph('copy'))):null,
    h(Tooltip,{tooltip:t('storeTemplate')},h('button',{className:'objectAction'+(saveOpen?' selected':''),onClick:()=>{send('uiSound');if(!s.open)send('detailEdit');setLibraryOpen(false);setSaveOpen(!saveOpen);},'aria-label':t('storeTemplate'),'aria-expanded':saveOpen},glyph('saveTemplate'))),
    h(Tooltip,{tooltip:t('moveWhole')},h('button',{className:'objectAction',onClick:()=>{setSaveOpen(false);send(s.open?'moveWhole':'detailMove');},'aria-label':t('moveWhole')},glyph('move')))),
-  saveOpen&&s.canStoreTemplate?h('div',{className:'objectSave',onKeyDownCapture:e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();setSaveOpen(false);}}},h('div',{className:'objectSaveHeading'},h('strong',null,t('storeTemplate')),h('button',{className:'objectAction',onClick:()=>{send('uiSound');setSaveOpen(false);},'aria-label':t('cancel')},glyph('close'))),h(TemplatePanel,{s,t,saveOnly:true,onSaved:()=>setSaveOpen(false)})):null):null;
- if(!s.open)return s.detailId>0?h(React.Fragment,null,floating,h('div',{className:'panel detailPanel',dir:t('textDirection')==='rtl'?'rtl':'ltr',ref:panelPosition.panel,style:panelPosition.style},
-
-  h('div',{className:'header',onMouseDown:panelPosition.start},h('div',{className:'title'},glyph('stairs'),h('strong',null,'Stair Builder')),iconButton(t('cancel'),'detailClose','close')),
-
-  h('div',{className:'body'},h('div',{className:'sectionTitle'},glyph('width'),t('width')+' / ',h('bdi',{dir:'ltr'},formatWidths(s.detailWidth,s.detailEndWidth))),h('div',{className:'pointActions'},button(t('edit'),'detailEdit','move','primary'),button(t('delete'),'detailDelete','trash','danger')))
-
- )):null;
+  saveOpen&&s.canStoreTemplate?h('div',{ref:popover,className:'objectSave',onKeyDownCapture:e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();setSaveOpen(false);}}},h('div',{className:'objectSaveHeading'},h('strong',null,t('storeTemplate')),h('button',{className:'objectAction',onClick:()=>{send('uiSound');setSaveOpen(false);},'aria-label':t('cancel')},glyph('close'))),h(TemplatePanel,{s,t,saveOnly:true,onSaved:()=>setSaveOpen(false)})):null):null;
+ if(!s.open)return s.detailId>0?h(React.Fragment,null,floating,h(StairInspector,{s,t})):null;
 
  const widthHandle=s.widthHandle?s.widthHandle.split(',').map(Number):[];
  const points=s.guide.split(',').map(Number);
@@ -314,10 +364,10 @@ function App(){
  const bad=['range','proportion','limit','landingSpace','turn','rampSlope','walkingShape','curveNewOnly','assets','error','missing','prefabs','templateError','templateReadError','templateFull','templateNameExists','templateNameInvalid'].includes(s.status);
 
  if(s.open&&s.curvePrototype)return h(CurvePrototypePanel,{raw:s.curvePrototype,t,panelPosition});
- return h(React.Fragment,null,s.preparing?h(Loading,{t,anchor:s.loadingAnchor}):null,h(AiEndpoints,{raw:s.autoBridge,t}),h(LandingControls,{raw:s.autoBridge,t}),JSON.parse(s.autoBridge||'{}').active?null:floating,JSON.parse(s.autoBridge||'{}').active?null:pointFloating,JSON.parse(s.autoBridge||'{}').active?null:supportFloating,h(CurveControls,{raw:s.curveEditing,t,handles:true}),
-  widthHandle.length===5&&widthHandle.every(Number.isFinite)?h('div',{className:'widthHandle'+(widthHandle[4]?' dragging':''),style:{left:widthHandle[0]+'%',top:widthHandle[1]+'%'}},h('img',{src:resizeWidthIcon,alt:'',style:{transform:'rotate('+widthHandle[2]+'deg)'}}),h('span',null,widthHandle[3].toFixed(1)+' m')):null,
+ return h(React.Fragment,null,s.preparing?h(Loading,{t,anchor:s.loadingAnchor,boxRef:loadingBox}):null,h(AiEndpoints,{raw:s.autoBridge,t}),h(LandingControls,{raw:s.autoBridge,t}),JSON.parse(s.autoBridge||'{}').active?null:floating,JSON.parse(s.autoBridge||'{}').active?null:pointFloating,JSON.parse(s.autoBridge||'{}').active?null:supportFloating,h(CurveControls,{raw:s.curveEditing,t,handles:true,markersRef:curveHandles}),
+  widthHandle.length===5&&widthHandle.every(Number.isFinite)?h('div',{ref:widthGrip,className:'widthHandle'+(widthHandle[4]?' dragging':''),style:{left:widthHandle[0]+'%',top:widthHandle[1]+'%'}},h('img',{src:resizeWidthIcon,alt:'',style:{transform:'rotate('+widthHandle[2]+'deg)'}}),h('span',null,widthHandle[3].toFixed(1)+' m')):null,
 
-  !(JSON.parse(s.autoBridge||'{}').active&&JSON.parse(s.autoBridge||'{}').picked)&&!s.groupPlacement&&s.guideCount>0&&points.length===s.guideCount*2&&points.every(Number.isFinite)?h('div',{className:'markers'},(s.haveA||!s.draft?Array.from({length:s.guideCount},(_,i)=>i):[0]).map(i=>h('button',{
+  !(JSON.parse(s.autoBridge||'{}').active&&JSON.parse(s.autoBridge||'{}').picked)&&!s.groupPlacement&&s.guideCount>0&&points.length===s.guideCount*2&&points.every(Number.isFinite)?h('div',{ref:waypoints,className:'markers'},(s.haveA||!s.draft?Array.from({length:s.guideCount},(_,i)=>i):[0]).map(i=>h('button',{
 
    key:s.guideId+':'+i,
 

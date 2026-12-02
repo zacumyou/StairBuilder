@@ -1,4 +1,4 @@
-﻿.objectActions{position:fixed;z-index:15;transform:translate(-50%,-100%);pointer-events:auto;color:#eaf1f6;font-size:13rem;}
+.objectActions{position:fixed;z-index:22;transform:translate(-50%,-100%);pointer-events:auto;color:#eaf1f6;font-size:13rem;}
 .objectActionBar,.pointFloating{display:flex;align-items:center;padding:5rem;border:1rem solid #547181;border-radius:9rem;background-color:rgba(22,38,49,.96);box-shadow:0 4rem 14rem #0006;}
 .objectAction{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:36rem;height:36rem;border:0;border-radius:6rem;background-color:transparent;cursor:pointer;}
 .objectAction+.objectAction{margin-left:3rem;}.objectAction .icon{width:21rem;height:21rem;}
@@ -267,3 +267,15 @@
 .heightSteps .value small{width:auto;margin:0 5rem}
 
 .wholeWidth .heightInput{width:84rem}
+
+.inspectorDock{display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}
+.inspectorDock>div{max-width:100%;pointer-events:auto}
+.inspectorActions{display:flex;flex-flow:row wrap;align-items:center}
+.inspectorActions .inspectorAction{margin:2rem 4rem;max-width:100%;min-height:26rem;padding:4rem 8rem}
+.inspectorAction .icon{width:15rem;height:15rem;margin:0 4rem;flex-shrink:0}
+.inspectorActions .inspectorEdit{background-color:var(--accentColorNormal);color:#10222d}
+.inspectorActions .inspectorEdit:hover,.inspectorActions .inspectorEdit.focused{background-color:var(--accentColorLight)}
+.inspectorEdit .icon{filter:brightness(0)}
+.inspectorActions .inspectorDelete{margin-left:auto;background-color:rgba(162,71,70,.48);color:white}
+.inspectorActions .inspectorDelete:hover,.inspectorActions .inspectorDelete.focused{background-color:#a95350}
+.inspectorDock[dir=rtl] .inspectorDelete{margin-left:4rem;margin-right:auto}

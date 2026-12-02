@@ -26,7 +26,7 @@ public partial class StairSystem {
   var mouse=UnityEngine.InputSystem.Mouse.current;
   return mouse!=null&&(GroupPlacement||GizmoHeld)&&(rotationPressed||overWorld&&mouse.rightButton.wasPressedThisFrame);
  }
- internal void CopyRotationInput(Vector3? cursor){
+ internal void CopyRotationInput(Vector3? cursor,int wheelSteps){
   var mouse=UnityEngine.InputSystem.Mouse.current;
   var screen=mouse.position.ReadValue();
   if(!rotationPressed){
@@ -34,6 +34,7 @@ public partial class StairSystem {
    rotationGesture.Begin(screen,GroupPlacement?groupAngle:gizmoAngle);
   }
   if(GroupPlacement){
+   if(wheelSteps!=0)rotationGesture.Nudge(wheelSteps);
    if(rotationGesture.Sample(screen,cursor,FollowRotationCursor,ref groupAnchor,ref groupAngle))PositionGroup();
   }else{
    var position=gizmoPosition;
@@ -100,6 +101,6 @@ public partial class StairSystem {
    ResetAddedPointSnaps();if(Draft.Id>0&&visuals.TryGetValue(Draft.Id,out var original))original.Root.SetActive(false);PlayStairSound(1);
   }
  }
- void RotateGroup(float angle){if(GroupPlacement){groupAngle=(groupAngle+angle)%360;PositionGroup();}}
+ internal void RotateGroup(float angle){if(GroupPlacement){groupAngle=(groupAngle+angle)%360;PositionGroup();}}
 }
 }

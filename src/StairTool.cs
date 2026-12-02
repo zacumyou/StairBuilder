@@ -6,6 +6,19 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 namespace StairBuilder {
 public partial class StairTool:ToolBaseSystem {
+ InputBarrier copyZoom;
+ float wheelRemainder;
+ protected override void OnCreate(){
+  base.OnCreate();
+  copyZoom=InputManager.instance.FindAction("Camera","Zoom").CreateBarrier("Stair Builder copy rotation",InputManager.DeviceType.Mouse);
+ }
+ int CopyWheelSteps(bool active){
+  copyZoom.blocked=active;
+  if(!active){wheelRemainder=0;return 0;}
+  float tick=1f;
+  if(InputSystem.settings.scrollDeltaBehavior==InputSettings.ScrollDeltaBehavior.KeepPlatformSpecificInputRange&&Application.platform==RuntimePlatform.WindowsPlayer)tick=120f;
+  return CopyRotationGesture.WheelSteps(Mouse.current.scroll.ReadValue().y,tick,ref wheelRemainder);
+ }
  public override string toolID=>"Stair Builder";
  public override PrefabBase GetPrefab()=>null;
  public override bool TrySetPrefab(PrefabBase prefab)=>false;
@@ -21,6 +34,7 @@ public partial class StairTool:ToolBaseSystem {
   applyMode=ApplyMode.None;var s=World.GetOrCreateSystemManaged<StairSystem>();var input=InputManager.instance;
   bool enabled=!s.GizmoHeld&&s.Ready&&s.Open&&Application.isFocused&&!input.hasInputFieldFocus&&!input.overlayActive;
   foreach(var key in new[]{"Confirm","Cancel","Raise","Lower"})Mod.Options.GetAction(key).shouldBeEnabled=enabled;
+  int wheelSteps=CopyWheelSteps(enabled&&s.FollowRotationCursor&&input.controlOverWorld&&Mouse.current!=null&&Keyboard.current?.shiftKey.isPressed==true&&!Mod.Options.GetAction("Cancel").WasPressedThisFrame());
   // The panel click starts an empty AI draft. No world input or overlay needs a job fence here.
   if(enabled && (s.Draft==null && !s.CurvePrototypeActive || (s.AiMode && !s.HaveA)||s.AppearancePanelIdle) && !input.controlOverWorld &&
      !Mod.Options.GetAction("Cancel").WasPressedThisFrame() &&
@@ -35,11 +49,12 @@ public partial class StairTool:ToolBaseSystem {
   if(s.Open&&Application.isFocused&&!input.hasInputFieldFocus&&!input.overlayActive&&!Mod.Options.GetAction("Cancel").WasPressedThisFrame()&&s.HasRotationInput(input.controlOverWorld)){
    Vector3? cursor=null;
    if(s.FollowRotationCursor&&input.controlOverWorld&&TryPlacementHit(s,out var rotationPoint,out _,out _))cursor=rotationPoint;
-   s.CopyRotationInput(cursor);
+   s.CopyRotationInput(cursor,wheelSteps);
    s.DrawGuide();return default;
   }
   if(!enabled){s.CancelLanding();s.CancelAiDrag();s.AbortDrag();return default;}
   try{
+   if(wheelSteps!=0)s.RotateGroup(wheelSteps);
    if(s.AiLandingInput())return default;
    if(s.AiDragInput())return default;
    if(s.CurveHandleInput())return default;
@@ -77,6 +92,7 @@ public partial class StairTool:ToolBaseSystem {
   if(!surface&&s.SnapNetworks)surface=RoadEdge(ref point);
   return true;
  }
- protected override void OnStopRunning(){foreach(var key in new[]{"Confirm","Cancel","Raise","Lower"})Mod.Options.GetAction(key).shouldBeEnabled=false;World.GetOrCreateSystemManaged<StairSystem>().ToolStopped();base.OnStopRunning();}
+ protected override void OnStopRunning(){CopyWheelSteps(false);foreach(var key in new[]{"Confirm","Cancel","Raise","Lower"})Mod.Options.GetAction(key).shouldBeEnabled=false;World.GetOrCreateSystemManaged<StairSystem>().ToolStopped();base.OnStopRunning();}
+ protected override void OnDestroy(){copyZoom?.Dispose();base.OnDestroy();}
 }
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.65
+
+- Rebuilt for Cities: Skylines II 1.7.0f1.
+- Use Shift + mouse wheel for fine rotation when placing a copy. Selecting a staircase opens its controls at the top left, and nearby floating buttons make room for the main actions.
+
+- 시티즈: 스카이라인 II 1.7.0f1에 맞춰 빌드했습니다.
+- 복사본 배치 중 Shift+휠로 각도를 미세 조정할 수 있습니다. 계단을 선택하면 왼쪽 위에 패널이 열리고, 주변 버튼은 주요 조작 버튼을 가리지 않습니다.
+
 ## 0.9.64
 
 - Build stairs and ramps up to 32 m wide. Select any point to set its width, so a narrow flight can open onto a wide landing.

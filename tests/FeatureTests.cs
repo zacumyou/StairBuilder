@@ -24,6 +24,15 @@ static class FeatureTests {
    gesture.Begin(Vector2.zero,angle);
    Check(!gesture.Dragged&&!Sample(0,0,destination)&&position==destination+offset&&angle==26,"next gesture starts at released pose");
    Check(gesture.Sample(new Vector2(12,0),start,false,ref position,ref angle)&&position==destination&&angle==32,"Gizmo rotation keeps its axis anchor");
+   float remainder=0;
+   Check(CopyRotationGesture.WheelSteps(30,120,ref remainder)==0&&CopyRotationGesture.WheelSteps(90,120,ref remainder)==1,"partial Windows wheel deltas make one degree");
+   Check(CopyRotationGesture.WheelSteps(-2,1,ref remainder)==-2&&remainder==0,"normalized wheel preserves direction and multiple ticks");
+   gesture.Begin(Vector2.zero,359);
+   gesture.Nudge(2);
+   Check(Sample(0,0,destination)&&angle==1&&gesture.Dragged,"wheel wraps at center and release does not cancel");
+   Check(Sample(8,0,start)&&angle==5&&position==start,"drag keeps the wheel offset while following the cursor");
+   gesture.Nudge(-1);
+   Check(Sample(8,0,start)&&angle==4&&!Sample(8,0,start),"reverse wheel is applied once during drag");
   }
  }
  internal static void Run(){
