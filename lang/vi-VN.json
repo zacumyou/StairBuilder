@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "Sự gia tăng chiều cao",
   "StairBuilder.stairs": "Cầu thang",
   "StairBuilder.ramp": "Đường dốc",
+  "StairBuilder.forceRamp": "Dốc không giới hạn độ nghiêng",
   "StairBuilder.rampInfo": "Đường dốc · độ dốc tối đa 1:12 · tự động bố trí chiếu nghỉ",
   "StairBuilder.rampSlope": "Thang cao quá, tăng chiều dài bao gồm cả hạ cánh hoặc giảm chiều cao.",
   "StairBuilder.heightValue": "Nhập độ cao",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "Giới hạn chiều dài cầu thang đã đạt được.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "Ngôn ngữ bản mod",
   "StairBuilder.gameLanguage": "Theo ngôn ngữ trò chơi",
-  "StairBuilder.textDirection": "ltr"
+  "StairBuilder.textDirection": "ltr",
+  "StairBuilder.allSegments": "Mọi đoạn",
+  "StairBuilder.copyPointSettings": "Sao chép",
+  "StairBuilder.pastePointSettings": "Dán"
 }

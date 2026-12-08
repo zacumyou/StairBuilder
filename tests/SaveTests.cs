@@ -46,6 +46,36 @@ static class SaveTests {
   Require(RoutePlan.Build(migrated,out var curved,out _)&&curved.Curves[0].WidthB==10&&WalkingPlan.Build(curved,6).Areas.Count==1,"curved span joins selected width");
   Console.WriteLine("PASS per-point widths: intermediate landing, walking, railing, curve, bounds, history, copy, save, template and legacy migration");
  }
+ static void CheckForcedRampSegments(){
+  var mixed=new Stair{Id=1,GroundB=new Vector3(0,2,6)};
+  mixed.AppendPoint(false);
+  mixed.GroundB=new Vector3(0,4,13);
+  Require(RoutePlan.Build(mixed,out var stairs,out _)&&stairs.Runs.TrueForAll(r=>!r.Ramp),"mixed route starts with a pair of stairs");
+  var history=new EditHistory();
+  history.Record(mixed);
+  mixed.Points[0].ForceRamp=true;
+  history.Record(mixed);
+  Require(RoutePlan.Build(mixed,out var plan,out _)&&plan!=stairs&&plan.Runs.Exists(r=>r.Ramp&&r.SupportId<16)&&
+   plan.Runs.Exists(r=>!r.Ramp&&r.SupportId>=16),"forced steep ramp preserves the adjacent staircase and refreshes the plan");
+  Require(WalkingPlan.Build(plan,mixed.Width).Areas.Count>0&&RailingPlan.Build(plan,mixed.Width,true).Posts.Count>0,"mixed ramp and stairs have walking and railing geometry");
+  Require(history.Undo().ForcedRampSegments==0&&history.Redo().ForcedRampSegments==1,"undo and redo restore the segment flag");
+  Require(StairTemplate.From(mixed,"mixed").Create().ForcedRampSegments==1&&mixed.Copy().ForcedRampSegments==1,"template and copy retain forced ramp");
+  Require(BranchPlan.Create(mixed,0).ForcedRampSegments==0,"new branch does not inherit the parent segment override");
+  var normal=new Stair{Id=2,GroundB=Vector3.forward*4};
+  var tape=new SaveTape();
+  SaveCodec.Write(tape,3,new List<Stair>{mixed,normal});
+  var loaded=SaveCodec.Read(tape,out _);
+  Require((int)tape.Values[0]==14&&loaded[0].ForcedRampSegments==1&&loaded[1].ForcedRampSegments==0,"schema14 keeps mixed records aligned");
+  var oldTape=new SaveTape();
+  SaveCodec.Write(oldTape,3,new List<Stair>{normal});
+  Require((int)oldTape.Values[0]==9&&SaveCodec.Read(oldTape,out _)[0].ForcedRampSegments==0,"old layout keeps its existing schema");
+  Require(!mixed.ReadForcedRampSegments(4)&&!mixed.ReadForcedRampSegments(-1)&&mixed.ForcedRampSegments==1,"invalid mask cannot modify an existing design");
+  mixed.Points[1].ForceRamp=true;
+  mixed.RemoveLastPoint();
+  mixed.AppendPoint(false);
+  Require(mixed.ForcedRampSegments==1,"removed ramp does not transfer to a new segment");
+  Console.WriteLine("PASS selected steep ramp, adjacent stair, walking, railing, undo, template and schema14");
+ }
  internal static void Run(){
   var s=new Stair{Id=1,GroundB=new Vector3(0,1.7f,5),Area=new Entity{Index=10,Version=1}};s.Points.Add(new StairPoint{Ground=new Vector3(5,2.4f,5),Offset=1});s.ExtraPaths.Add(new Entity{Index=20,Version=1});
   s.SuppressedSupports.Add(0);s.SuppressedSupports.Add(1000001);
@@ -84,6 +114,7 @@ static class SaveTests {
   Require(read[0].FinishWidth==8&&read[1].FinishWidth==2&&StairTemplate.From(fan,"fan").Create().FinishWidth==8,"mixed widths survive save and copy");
   fan.EndWidth=12;Require(RoutePlan.Build(fan,out var changedPlan,out _)&&changedPlan!=fanPlan&&changedPlan.Runs[1].WidthB==12,"width change invalidates route cache");
   CheckPointWidths();
+  CheckForcedRampSegments();
   var second=mixed.Copy();second.Id=2;second.DeckColor=-1;second.RailColor=0xffffff;var multiple=new SaveTape();SaveCodec.Write(multiple,3,new List<Stair>{mixed,second});var pair=SaveCodec.Read(multiple,out int pairNext);Require(pairNext==3&&pair.Count==2&&pair[0].DeckColor==mixed.DeckColor&&pair[1].DeckColor==-1&&pair[1].RailColor==0xffffff,"multi-record color alignment and defaults");
   var old=new SaveTape();old.Write(1);old.Write(2);old.Write(1);old.Write(1);old.Write(2);old.Write(new float3(0,0,0));old.Write(new float3(0,3.4f,6));old.Write(0f);old.Write(0f);old.Write(Entity.Null);old.Write(Entity.Null);old.Write(Entity.Null);
   var legacy=SaveCodec.Read(old,out next)[0];Require(!legacy.AutoLandings&&legacy.Points.Count==2&&RoutePlan.Build(legacy,out var plan,out _)&&plan.Pads.Count==0,"legacy geometry does not gain landings on load");

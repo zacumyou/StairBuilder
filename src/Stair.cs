@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Unity.Entities;
 namespace StairBuilder {
-internal sealed class StairPoint {internal Vector3 Ground;internal float Offset,Width;internal bool Curved;internal float VerticalOut,VerticalIn;internal Vector3 HandleOut,HandleIn;internal void AtHeight(Vector3 ground,float height){Ground=ground;Offset=height-ground.y;}internal StairPoint Copy()=>new StairPoint{Ground=Ground,Offset=Offset,Width=Width,Curved=Curved,VerticalOut=VerticalOut,VerticalIn=VerticalIn,HandleOut=HandleOut,HandleIn=HandleIn};}
+internal sealed class StairPoint {internal Vector3 Ground;internal float Offset,Width;internal bool Curved,ForceRamp;internal float VerticalOut,VerticalIn;internal Vector3 HandleOut,HandleIn;internal void AtHeight(Vector3 ground,float height){Ground=ground;Offset=height-ground.y;}internal StairPoint Copy()=>(StairPoint)MemberwiseClone();}
 internal sealed class Stair {
  // Runtime only. A loaded stair must validate its native connections on the first edit.
  internal int NativeContactMask=-1;
@@ -68,6 +68,7 @@ internal sealed class Stair {
   var widths=PointWidths();
   Points.RemoveAt(Points.Count-1);
   Points[Points.Count-1].Curved=false;
+  Points[Points.Count-1].ForceRamp=false;
   Points[Points.Count-1].Width=0;
   System.Array.Resize(ref widths,Points.Count);
   SetPointWidths(widths);
@@ -81,6 +82,18 @@ internal sealed class Stair {
  internal List<float> AddedSupports=new List<float>();
  internal HashSet<int> SuppressedSupports=new HashSet<int>();
  internal bool HasCurves=>Points.Exists(p=>p.Curved);
+ internal int ForcedRampSegments{
+  get{
+   int mask=0;
+   for(int i=0;i<Points.Count-1;i++)if(Points[i].ForceRamp)mask|=1<<i;
+   return mask;
+  }
+ }
+ internal bool ReadForcedRampSegments(int mask){
+  if(mask<0||mask>>(Points.Count-1)!=0)return false;
+  for(int i=0;i<Points.Count-1;i++)Points[i].ForceRamp=(mask&(1<<i))!=0;
+  return true;
+ }
  internal Vector3 GroundA {get=>Points[0].Ground;set=>Points[0].Ground=value;}
  internal Vector3 GroundB {get=>Points[Points.Count-1].Ground;set=>Points[Points.Count-1].Ground=value;}
  internal float OffsetA {get=>Points[0].Offset;set=>Points[0].Offset=value;}
@@ -95,8 +108,8 @@ internal sealed class Stair {
  internal Vector3 A=>Point(0);internal Vector3 B=>Point(Points.Count-1);
  internal void AppendPoint(bool curved){
   var widths=PointWidths();var last=Points[Points.Count-1];var added=last.Copy();
-  added.Curved=false;added.VerticalOut=added.VerticalIn=0;added.HandleOut=added.HandleIn=Vector3.zero;
-  last.Curved=curved;last.VerticalOut=last.VerticalIn=0;last.HandleOut=last.HandleIn=Vector3.zero;
+  added.Curved=false;added.ForceRamp=false;added.VerticalOut=added.VerticalIn=0;added.HandleOut=added.HandleIn=Vector3.zero;
+  last.Curved=curved;last.ForceRamp=false;last.VerticalOut=last.VerticalIn=0;last.HandleOut=last.HandleIn=Vector3.zero;
   Points.Add(added);System.Array.Resize(ref widths,Points.Count);
   widths[Points.Count-1]=FinishWidth;SetPointWidths(widths);
   if(curved)Solid=false;

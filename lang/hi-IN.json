@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "ऊंचाई वृद्धि",
   "StairBuilder.stairs": "सीढ़ी",
   "StairBuilder.ramp": "रैंप",
+  "StairBuilder.forceRamp": "ढलान सीमा के बिना रैंप",
   "StairBuilder.rampInfo": "रैंप · अधिकतम ढाल 1:12 · स्वचालित विश्राम तल",
   "StairBuilder.rampSlope": "रैंप बहुत खड़ी है। लैंडिंग सहित लंबाई बढ़ाएं या ऊंचाई को कम करें।",
   "StairBuilder.heightValue": "ऊंचाई दर्ज करें",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "सीढ़ी की लंबाई की सीमा तक पहुंच गई है।",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "मॉड की भाषा",
   "StairBuilder.gameLanguage": "गेम की भाषा",
-  "StairBuilder.textDirection": "ltr"
+  "StairBuilder.textDirection": "ltr",
+  "StairBuilder.allSegments": "सभी खंड",
+  "StairBuilder.copyPointSettings": "कॉपी करें",
+  "StairBuilder.pastePointSettings": "चिपकाएँ"
 }

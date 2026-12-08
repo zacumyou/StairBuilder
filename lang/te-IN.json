@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "ఎత్తు పెరుగుదల",
   "StairBuilder.stairs": "మెట్లు",
   "StairBuilder.ramp": "వాలు మార్గం",
+  "StairBuilder.forceRamp": "వాలు పరిమితి లేని ర్యాంప్",
   "StairBuilder.rampInfo": "వాలు మార్గం · గరిష్ఠ వాలు 1:12 · స్వయంచాలక విశ్రాంతి వేదికలు",
   "StairBuilder.rampSlope": "రాంప్ చాలా నిటారుగా ఉంది. ల్యాండింగ్లతో సహా పొడవును పెంచండి లేదా ఎత్తును తగ్గించండి.",
   "StairBuilder.heightValue": "ఎత్తు నమోదు",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "మెట్ల పొడవు పరిమితి చేరుకుంది.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "మోడ్ భాష",
   "StairBuilder.gameLanguage": "ఆట భాష",
-  "StairBuilder.textDirection": "ltr"
+  "StairBuilder.textDirection": "ltr",
+  "StairBuilder.allSegments": "అన్ని భాగాలు",
+  "StairBuilder.copyPointSettings": "కాపీ",
+  "StairBuilder.pastePointSettings": "అతికించు"
 }

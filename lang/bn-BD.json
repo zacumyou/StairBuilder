@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "উচ্চতা বৃদ্ধি",
   "StairBuilder.stairs": "সিঁড়ি",
   "StairBuilder.ramp": "ঢালু পথ",
+  "StairBuilder.forceRamp": "ঢালের সীমা ছাড়া র‍্যাম্প",
   "StairBuilder.rampInfo": "ঢালু পথ · সর্বোচ্চ ঢাল 1:12 · স্বয়ংক্রিয় বিশ্রামতল",
   "StairBuilder.rampSlope": "র্যাম্পটি খুব ধারালো, লম্বাতা বাড়ান অথবা ল্যান্ডিং সহ উচ্চতা হ্রাস করুন।",
   "StairBuilder.heightValue": "উচ্চতা লিখুন",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "সিঁড়ি দৈর্ঘ্যের সীমা পৌঁছেছে।",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "মডের ভাষা",
   "StairBuilder.gameLanguage": "গেমের ভাষা",
-  "StairBuilder.textDirection": "ltr"
+  "StairBuilder.textDirection": "ltr",
+  "StairBuilder.allSegments": "সব অংশ",
+  "StairBuilder.copyPointSettings": "কপি",
+  "StairBuilder.pastePointSettings": "পেস্ট"
 }

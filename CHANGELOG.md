@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.66
+
+- Mix stairs and ramps on the same route. A section you switch to a ramp can be steeper than 1:12.
+- Expand a point to edit its width and height. Copy its width and height above ground to other points, even on another staircase.
+- Improved how curved stairs are cleaned up when saving a city.
+
+- 한 경로에 계단과 경사로를 섞을 수 있습니다. 구간을 직접 경사로로 바꾸면 1:12보다 가파르게 만들 수 있습니다.
+- 점을 펼쳐 폭과 높이를 조절하고, 폭과 지면 기준 높이를 다른 점이나 다른 계단에 복사할 수 있습니다.
+- 도시를 저장할 때 곡선 계단을 처리하는 방식을 개선했습니다.
+
 ## 0.9.65
 
 - Rebuilt for Cities: Skylines II 1.7.0f1.

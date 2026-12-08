@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "اونچائی میں اضافہ",
   "StairBuilder.stairs": "سیڑھیاں",
   "StairBuilder.ramp": "ڈھلوان راستہ",
+  "StairBuilder.forceRamp": "ڈھلوان کی حد کے بغیر ریمپ",
   "StairBuilder.rampInfo": "ڈھلوان راستہ · زیادہ سے زیادہ ڈھلوان 1:12 · خودکار آرام گاہیں",
   "StairBuilder.rampSlope": "ریمپ بہت اونچی ہے۔ لینڈنگ سمیت لمبائی میں اضافہ کریں یا اونچائی کو کم کریں۔",
   "StairBuilder.heightValue": "اونچائی درج کریں",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "سیڑھی کی لمبائی کی حد پہنچ گئی۔",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "موڈ کی زبان",
   "StairBuilder.gameLanguage": "گیم کی زبان",
-  "StairBuilder.textDirection": "rtl"
+  "StairBuilder.textDirection": "rtl",
+  "StairBuilder.allSegments": "تمام حصے",
+  "StairBuilder.copyPointSettings": "کاپی",
+  "StairBuilder.pastePointSettings": "پیسٹ"
 }

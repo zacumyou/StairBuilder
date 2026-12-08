@@ -146,9 +146,9 @@
 /* Native Gameface scrollbar instead of invisible browser overflow. */
 .points{overflow:hidden;display:flex;flex-direction:column;--scrollbarSize:6rem;--scrollbarMarginVertical:4rem;--contentPaddingHorizontal:0;}
 .pointList{display:flex;flex-direction:column;width:100%;padding-right:10rem;}
-.pointList>.point,.pointList>.point:first-child{flex:0 0 auto;width:100%;min-height:38rem;margin:0;padding:9rem 10rem;border:0;border-left:2rem solid transparent;border-radius:0;background-color:transparent;color:#bdbdbd;}
-.pointList>.point+.point{border-top:1rem solid #ffffff08;}.pointList>.point:hover{background-color:#ffffff0c;color:#fff;}
-.pointList>.point.selected{background-color:#ffffff1c;border-left-color:#ddd;color:#fff;}.pointList>.point .icon{margin-right:10rem;}
+.pointList .point,.pointList .point:first-child{flex:0 0 auto;width:100%;min-height:38rem;margin:0;padding:9rem 10rem;border:0;border-left:2rem solid transparent;border-radius:0;background-color:transparent;color:#bdbdbd;}
+.pointList .point+.point{border-top:1rem solid #ffffff08;}.pointList .point:hover{background-color:#ffffff0c;color:#fff;}
+.pointList .point.selected{background-color:#ffffff1c;border-left-color:#ddd;color:#fff;}.pointList .point .icon{margin-right:10rem;}
 .body{padding-bottom:18rem;}.status,.connection{margin-bottom:8rem;}
 .segments>.segment+.segment{margin-left:5rem;}.segments>.segment{min-width:0;padding-left:4rem;padding-right:4rem;}
 
@@ -219,8 +219,16 @@
 .panel .styleCard{min-height:88rem;}.panel .styleCard img{width:52rem;height:36rem;margin-bottom:8rem;}
 .panel .styleCard.selected,.panel .railCard.selected{background-color:#eea14a18;border-color:#eea14a80;color:#ffd59f;}
 .panel .styleCard:hover,.panel .railCard:hover{background-color:#ffffff10;}
-.panel .pointList>.point{min-height:40rem;border-left:2rem solid transparent;color:#b7c4d7;background:transparent;font-size:14rem;}
-.panel .pointList>.point.selected{background-color:#eea14a18;border-left-color:#eea14a;color:#ffd59f;}
+.panel .pointList .point{min-height:40rem;border-left:2rem solid transparent;color:#b7c4d7;background:transparent;font-size:14rem;}
+.panel .pointList .point.selected{background-color:#eea14a18;border-left-color:#eea14a;color:#ffd59f;}
+.panel .points{max-height:244rem;}
+.panel .routeSegment{position:relative;display:flex;align-items:center;flex-shrink:0;min-height:38rem;padding-left:37rem;}
+.panel .routeSegment::before{content:"";position:absolute;left:19rem;top:0;bottom:0;width:1rem;background-color:#62738a;}
+.panel .routeSegment .segments{flex:1;}
+.panel .routeSegment .segment{min-height:30rem;font-size:12rem;padding:4rem 6rem;}
+.panel .routeSegment .segment:disabled{opacity:.48;}
+.panel[dir="rtl"] .routeSegment{padding-left:0;padding-right:37rem;}
+.panel[dir="rtl"] .routeSegment::before{left:auto;right:19rem;}
 .panel .heightControl{border:0;border-radius:10rem;padding:8rem;background-color:#ffffff06;}
 .panel .heightInput{width:68rem;height:32rem;font-size:16rem;background-color:#101722;border-radius:6rem;color:#edf2fa;}.panel .value{font-size:16rem;}.panel .value small{width:28rem;margin-left:8rem;text-align:left;font-size:12rem;color:#9eacc1;}
 .panel .zeroHeight{width:28rem;height:28rem;}.panel .zeroHeight .icon{width:18rem;height:18rem;}
@@ -279,3 +287,58 @@
 .inspectorActions .inspectorDelete{margin-left:auto;background-color:rgba(162,71,70,.48);color:white}
 .inspectorActions .inspectorDelete:hover,.inspectorActions .inspectorDelete.focused{background-color:#a95350}
 .inspectorDock[dir=rtl] .inspectorDelete{margin-left:4rem;margin-right:auto}
+.panel .globalMode{display:flex;align-items:center;justify-content:space-between;margin-top:12rem;font-size:13rem;color:#bfcee0}
+.globalMode .segments{width:184rem;margin:0}
+.panel .points{max-height:390rem;flex-shrink:0}
+.panel .pointList{padding-right:4rem;flex:none}
+.panel .pointList .point,.panel .pointList .point:first-child{height:46rem;min-height:46rem;padding:0 10rem}
+.arrow{margin-left:8rem;display:flex;align-items:center;color:#9baec4}
+.panel .pointList .routeSegment{height:26rem;min-height:26rem;margin-top:-13rem;margin-bottom:-13rem;padding:0;z-index:2;position:relative;border-top:0}
+.panel .pointList .routeSegment:before{left:0;right:0;top:13rem;width:auto;height:1rem;background:#ffffff1a}
+.panel .routeSegment .segments{position:absolute;right:10rem;top:0;display:flex;flex:none;width:auto;margin:0;padding:2rem;background:#101924;border:1rem solid #405166;border-radius:14rem;}
+.panel .routeSegment .segment{flex:none;width:auto;margin:0;padding:0 10rem;min-height:20rem;height:20rem;line-height:20rem;font-size:11rem;border-radius:11rem;background:transparent;color:#9fafc3}
+.panel .routeSegment .segment.selected{background:#34567c;color:#edf6ff}
+.panel .routeSegment .segment:hover{background:#426387;color:white}
+.inset{border-left:2rem solid #eea14a;background:#eea14a0b;flex:none}
+.inlineFields{padding:0 9rem 17rem;display:flex;flex-direction:column;}
+.panel .inlineFields>div{display:flex;align-items:center;justify-content:space-between;margin:0;min-height:37rem}
+.panel .inlineFields .heightLabel,.panel .inlineFields .pointWidth>span{width:auto;flex:1;margin:0 6rem 0 0;font-size:12rem;color:#c7d3e0;line-height:15rem}
+.panel .inlineFields .heightControl{width:147rem;flex:none;height:36rem;padding:2rem;margin:0}
+.panel .inlineFields .heightControl .button{width:28rem;height:28rem;min-height:28rem;padding:4rem}
+.panel .inlineFields .heightInput{width:54rem;font-size:14rem}
+.panel .inlineFields .icon{width:14rem;height:14rem}
+.panel .inlineFields .heightLabelText>.icon,.panel .inlineFields .pointWidth>span>.icon{display:none}
+.panel .inlineFields .zeroHeight{padding:3rem;flex:none}
+.panel .inlineFields .value small{width:auto;margin-left:2rem}
+.panel[dir=rtl] .routeSegment .segments{left:10rem;right:auto}
+
+.panel .pointList .point .arrow .icon{width:16rem;height:16rem;margin:0;pointer-events:none}
+.panel .inlineFields>div+div{margin-top:5rem}
+.panel .routeSegment .segment+.segment{margin-left:1rem}
+.panel .pointList .routeSegment{pointer-events:none}
+.panel .routeSegment .segments,.panel .routeSegment .segment{pointer-events:auto}
+.panel[dir=rtl] .inset{border-left:0;border-right:2rem solid #eea14a}
+.panel[dir=rtl] .arrow{margin-left:0;margin-right:8rem}
+.panel .heightSteps>span{flex:1;min-width:0;margin-right:6rem}
+.panel .heightSteps .heightControl{flex-shrink:0}
+
+.panel .pointClipboard{display:flex;align-items:center;margin:0 9rem 6rem}
+.panel .clipButton{display:flex;flex:1;min-width:0;align-items:center;justify-content:center;min-height:30rem;padding:3rem 4rem;border:0;border-radius:5rem;background:#354353;color:#e6f1f7;font-size:12rem;cursor:pointer}
+.panel .clipButton+.clipButton{margin-left:6rem}
+.panel .clipButton .icon{width:16rem;height:16rem;margin-right:6rem;pointer-events:none}
+.panel .clipButton:hover{background:#446489}
+.panel .clipButton:disabled{opacity:.38;cursor:default}
+.panel .clipButton span{flex-shrink:1}
+
+.panel .endRow{position:relative;display:flex;flex:none;width:100%;height:46rem}
+.panel .endRow .point{padding-right:86rem;margin:0}
+.panel .endActions{position:absolute;right:8rem;top:15rem;display:flex;opacity:0;pointer-events:none}
+.panel .endRow:hover .endActions{opacity:1;pointer-events:auto}
+.panel .endActions:has(:focus-visible){opacity:1;pointer-events:auto}.panel .endAction{display:flex;align-items:center;justify-content:center;width:28rem;height:28rem;padding:0;border:0;border-radius:6rem;background:#344457;cursor:pointer}
+.panel .endAction+.endAction{margin-left:6rem}
+.panel .endAction:hover{background:#41638b}
+.panel .endAction:disabled{opacity:.38;cursor:default}
+.panel .endAction .icon{width:17rem;height:17rem;pointer-events:none}
+.panel[dir=rtl] .endActions{right:auto;left:8rem}
+.panel[dir=rtl] .endRow .point{padding-left:86rem;padding-right:10rem}
+

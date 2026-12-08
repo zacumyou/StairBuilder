@@ -13,7 +13,7 @@ public partial class StairSystem {
    return string.Format(CultureInfo.InvariantCulture,"{0},{1},{2},{3:F1},{4}",p.x*100,(1-p.y)*100,angle,Draft.Width,DraggingWidth?1:0);
   }
  }
- internal bool SetWidth(float value,string target="width"){
+ internal bool SetWidth(float value,string target="width",float? pointOffset=null){
   if(!Layout.Finite(value))return false;
   if(Draft==null){
    if(target!="width"&&target!="shiftWidth")return false;
@@ -29,13 +29,20 @@ public partial class StairSystem {
   var source=DraggingWidth?widthOriginal:Draft;
   bool relative=DraggingWidth||target.StartsWith("shift",System.StringComparison.Ordinal);
   if(DraggingWidth)value-=widthBefore;
-  var widths=source.EditedWidths(point,value,relative);
+  float[] widths;
+  if(pointOffset.HasValue){
+   if(point<0||point>=source.Points.Count||!Layout.Finite(pointOffset.Value))return false;
+   if(source.SelectedWidth(point)==value&&source.Points[point].Offset==pointOffset.Value)return true;
+   widths=source.PointWidths();
+   widths[point]=value;
+  }else widths=source.EditedWidths(point,value,relative);
   if(widths==null&&(!DraggingWidth||Draft.Width==widthBefore))return true;
   if(widths==null)widths=source.PointWidths();
   if(DraggingWidth&&widths[0]==Draft.Width)return true;
 
   // Validate the edited copy before changing the draft or its preview.
   var candidate=source.Copy();candidate.SetPointWidths(widths);
+  if(pointOffset.HasValue)candidate.Points[point].Offset=pointOffset.Value;
   if(DraggingWidth){
    var shift=widthOut*((candidate.Width-widthBefore)*.5f);
    foreach(var p in candidate.Points)p.Ground+=shift;
@@ -46,6 +53,7 @@ public partial class StairSystem {
    catch(WalkingTopologyException){Status="walkingShape";return false;}
   }
   if(!DraggingWidth)RecordEdit();
+  if(pointOffset.HasValue){heightReference=2;requestedHeight=pointOffset.Value;}
   Width=candidate.Width;Draft.Width=Width;Draft.EndWidth=candidate.EndWidth;Draft.Points=candidate.Points;
   if(GroupPlacement)groupSource.SetPointWidths(widths);
   SelectedSupport=-1;

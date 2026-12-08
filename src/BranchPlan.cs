@@ -4,7 +4,7 @@ using UnityEngine;
 namespace StairBuilder {
 internal static class BranchPlan {
  internal static Stair Create(Stair source,int point){
-  var origin=source.Points[point].Copy();origin.Width=0;origin.Curved=false;origin.VerticalOut=origin.VerticalIn=0;origin.HandleOut=origin.HandleIn=Vector3.zero;
+  var origin=source.Points[point].Copy();origin.Width=0;origin.Curved=false;origin.ForceRamp=false;origin.VerticalOut=origin.VerticalIn=0;origin.HandleOut=origin.HandleIn=Vector3.zero;
   return new Stair{Width=RoutePlan.Build(source,out var route,out _)?route.NodeWidths[point]:source.Width,Style=source.Style,Solid=source.Solid,Railing=source.Railing,DeckColor=source.DeckColor,RailColor=source.RailColor,Ramp=source.Ramp,AutoLandings=true,Points=new List<StairPoint>{origin.Copy(),origin.Copy()}};
  }
  internal static Vector3 EdgeStart(Stair parent,Vector3 origin,Vector3 target){

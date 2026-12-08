@@ -55,6 +55,10 @@ static class CurveIntegrationTests {
   var ramp=new Stair{Id=1,Ramp=true,GroundB=new Vector3(0,1,24)};ramp.Points[0].Curved=true;ramp.Points[0].HandleOut=new Vector3(3,0,8);ramp.Points[0].HandleIn=new Vector3(3,0,-8);
   Check(RoutePlan.Build(ramp,out var rp,out _)&&rp.Curves[0].Profile.Runs.TrueForAll(r=>r.Ramp),"curved ramp with rests");
   ramp.GroundB=new Vector3(0,10,24);Check(!RoutePlan.Build(ramp,out _,out var reason)&&reason=="rampSlope","ramp slope validation retained");
+  var forced=ramp.Copy();forced.Ramp=false;forced.Points[0].ForceRamp=true;
+  Check(RoutePlan.Build(forced,out var forcedPlan,out _)&&forcedPlan.Curves[0].Profile.Runs.TrueForAll(r=>r.Ramp),"forced curve uses the steep ramp profile");
+  forced.Points[0].VerticalOut=1;
+  Check(RoutePlan.Build(forced,out var gradedForced,out _)&&gradedForced.Curves[0].Profile.Runs.TrueForAll(r=>r.Ramp),"forced vertical curve remains step-free");
   ramp.GroundB=new Vector3(0,1,24);Check(RoutePlan.Build(ramp,out var cached,out _),"cache fixture");
   Check(RoutePlan.Build(ramp,out var same,out _)&&object.ReferenceEquals(cached,same),"unchanged route reuses plan");
   foreach(Action mutate in new Action[]{()=>ramp.Points[0].HandleOut+=Vector3.right,()=>ramp.Points[1].Offset+=.1f,()=>ramp.Width+=.1f,()=>ramp.Style=7,()=>ramp.Railing=9,()=>ramp.AutoLandings=false,()=>ramp.Ramp=false}){

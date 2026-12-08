@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "زيادة ارتفاع",
   "StairBuilder.stairs": "سلالم",
   "StairBuilder.ramp": "مطلع",
+  "StairBuilder.forceRamp": "منحدر من غير حد للميل",
   "StairBuilder.rampInfo": "مطلع · أقصى ميل 1:12 · بسطات تلقائية",
   "StairBuilder.rampSlope": "الرصيف مرتفع جداً، زيد طولك مع الهبوط أو خفض ارتفاعك.",
   "StairBuilder.heightValue": "أدخل ارتفاع",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "حد طول الدرج وصل.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "لغة المود",
   "StairBuilder.gameLanguage": "لغة اللعبة",
-  "StairBuilder.textDirection": "rtl"
+  "StairBuilder.textDirection": "rtl",
+  "StairBuilder.allSegments": "كل المقاطع",
+  "StairBuilder.copyPointSettings": "نسخ",
+  "StairBuilder.pastePointSettings": "لصق"
 }

@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "Incremento de altura",
   "StairBuilder.stairs": "Escada",
   "StairBuilder.ramp": "Rampa",
+  "StairBuilder.forceRamp": "Rampa sem limite de inclinação",
   "StairBuilder.rampInfo": "Rampa · inclinação máxima 1:12 · patamares automáticos",
   "StairBuilder.rampSlope": "Rampa muito íngreme. Aumente o comprimento, incluindo os patamares, ou reduza a altura.",
   "StairBuilder.heightValue": "Inserir altura",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "A escada atingiu o limite de comprimento.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "Idioma do mod",
   "StairBuilder.gameLanguage": "Usar idioma do jogo",
-  "StairBuilder.textDirection": "ltr"
+  "StairBuilder.textDirection": "ltr",
+  "StairBuilder.allSegments": "Todos os trechos",
+  "StairBuilder.copyPointSettings": "Copiar",
+  "StairBuilder.pastePointSettings": "Colar"
 }

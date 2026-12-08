@@ -4,7 +4,7 @@ using UnityEngine;
 namespace StairBuilder {
 internal static class SaveCodec {
  internal static void Write<TWriter>(TWriter writer,int nextId,List<Stair> Stairs) where TWriter:IWriter {
-  int version=Stairs.Exists(x=>x.HasPointWidths)?13:Stairs.Exists(x=>x.FinishWidth!=x.Width)?12:Stairs.Exists(x=>x.Points.Exists(p=>p.VerticalOut!=0||p.VerticalIn!=0))?11:Stairs.Exists(x=>x.HasCurves)?10:9;writer.Write(version);writer.Write(nextId);writer.Write(Stairs.Count);
+  int version=Stairs.Exists(x=>x.ForcedRampSegments!=0)?14:Stairs.Exists(x=>x.HasPointWidths)?13:Stairs.Exists(x=>x.FinishWidth!=x.Width)?12:Stairs.Exists(x=>x.Points.Exists(p=>p.VerticalOut!=0||p.VerticalIn!=0))?11:Stairs.Exists(x=>x.HasCurves)?10:9;writer.Write(version);writer.Write(nextId);writer.Write(Stairs.Count);
   foreach(var s in Stairs){
    writer.Write(s.Id);writer.Write(s.Width);writer.Write(s.AutoLandings);writer.Write(s.Ramp);writer.Write(s.Style);writer.Write(s.Solid);writer.Write(s.Railing);writer.Write(s.Points.Count);
    foreach(var p in s.Points){writer.Write((Unity.Mathematics.float3)p.Ground);writer.Write(p.Offset);}
@@ -15,10 +15,11 @@ internal static class SaveCodec {
    if(version>=12)writer.Write(s.FinishWidth);
    if(version>=13)for(int j=1;j<s.Points.Count-1;j++)writer.Write(s.Points[j].Width);
    if(version>=10)foreach(var p in s.Points){writer.Write(p.Curved);writer.Write((Unity.Mathematics.float3)p.HandleOut);writer.Write((Unity.Mathematics.float3)p.HandleIn);if(version>=11){writer.Write(p.VerticalOut);writer.Write(p.VerticalIn);}}
+   if(version>=14)writer.Write(s.ForcedRampSegments);
   }
  }
  internal static List<Stair> Read<TReader>(TReader reader,out int nextId) where TReader:IReader {
-  reader.Read(out int version);if(version<1||version>13)throw new System.IO.InvalidDataException("Unsupported Stair Builder save version");
+  reader.Read(out int version);if(version<1||version>14)throw new System.IO.InvalidDataException("Unsupported Stair Builder save version");
   reader.Read(out int next);reader.Read(out int count);if(count<0||count>10000||next<1)throw new System.IO.InvalidDataException("Invalid stair count");
   var loaded=new List<Stair>();var ids=new HashSet<int>();
   for(int i=0;i<count;i++){
@@ -42,6 +43,10 @@ internal static class SaveCodec {
     s.Points[j].Width=width;
    }
    if(version>=10)foreach(var p in s.Points){reader.Read(out p.Curved);reader.Read(out Unity.Mathematics.float3 h1);reader.Read(out Unity.Mathematics.float3 h2);p.HandleOut=h1;p.HandleIn=h2;if(version>=11){reader.Read(out p.VerticalOut);reader.Read(out p.VerticalIn);if(!Layout.Finite(p.VerticalOut)||!Layout.Finite(p.VerticalIn))throw new System.IO.InvalidDataException("Invalid vertical handle");}if(!Finite(p.HandleOut)||!Finite(p.HandleIn))throw new System.IO.InvalidDataException("Invalid curve handle");}
+   if(version>=14){
+    reader.Read(out int forcedRamps);
+    if(!s.ReadForcedRampSegments(forcedRamps))throw new System.IO.InvalidDataException("Invalid ramp segments");
+   }
    if(s.Points[s.Points.Count-1].Curved||!s.Solve(out _,out _,out _,out _))throw new System.IO.InvalidDataException("Invalid saved route");
    if(s.EndWidth!=0&&s.Points.Count>2)s.SetPointWidths(s.PointWidths());
    loaded.Add(s);

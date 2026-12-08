@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "Höhensteigerung",
   "StairBuilder.stairs": "Treppe",
   "StairBuilder.ramp": "Rampe",
+  "StairBuilder.forceRamp": "Rampe ohne Steigungsgrenze",
   "StairBuilder.rampInfo": "Rampe · maximale Steigung 1:12 · automatische Ruhepodeste",
   "StairBuilder.rampSlope": "Die Rampen sind zu steil, erhöhen Sie die Länge einschließlich der Landungen oder senken Sie die Höhe.",
   "StairBuilder.heightValue": "Geben Sie Höhe ein",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "Die Treppenlänge wurde erreicht.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "Mod-Sprache",
   "StairBuilder.gameLanguage": "Spielsprache verwenden",
-  "StairBuilder.textDirection": "ltr"
+  "StairBuilder.textDirection": "ltr",
+  "StairBuilder.allSegments": "Alle Abschnitte",
+  "StairBuilder.copyPointSettings": "Kopieren",
+  "StairBuilder.pastePointSettings": "Einfügen"
 }

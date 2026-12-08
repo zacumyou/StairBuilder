@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "高度步長",
   "StairBuilder.stairs": "樓梯",
   "StairBuilder.ramp": "坡道",
+  "StairBuilder.forceRamp": "不限坡度",
   "StairBuilder.rampInfo": "坡道 · 最大坡度 1:12 · 自動設定休息平臺",
   "StairBuilder.rampSlope": "坡道過陡，請增加含平臺在內的長度或降低高度。",
   "StairBuilder.heightValue": "輸入高度",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "已達到樓梯長度上限。",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "模組語言",
   "StairBuilder.gameLanguage": "使用遊戲語言",
-  "StairBuilder.textDirection": "ltr"
+  "StairBuilder.textDirection": "ltr",
+  "StairBuilder.allSegments": "所有路段",
+  "StairBuilder.copyPointSettings": "複製",
+  "StairBuilder.pastePointSettings": "貼上"
 }

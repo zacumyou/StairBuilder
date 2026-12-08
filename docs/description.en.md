@@ -1,5 +1,7 @@
 # Stair Builder
 
+*   **Mixed routes.** Use the buttons between two points to turn just that section into a ramp, even on slopes steeper than 1:12. The other sections stay as they are.
+
 **Supported languages**
 
 한국어 · English · 简体中文 · 繁體中文 · 日本語 · Português (Brasil) · Español · Français · Deutsch · Русский · Bahasa Indonesia · Tiếng Việt · Kiswahili · Hausa · Naijá (Nigerian Pidgin) · हिन्दी · বাংলা · मराठी · తెలుగు · اردو · العربية الفصحى · العربية المصرية

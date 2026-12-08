@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "Ƙarin tsayi",
   "StairBuilder.stairs": "Matakala",
   "StairBuilder.ramp": "Hanya mai gangara",
+  "StairBuilder.forceRamp": "Gangara ba tare da iyakar karkata ba",
   "StairBuilder.rampInfo": "Hanya mai gangara · iyakar gangara 1:12 · wuraren hutu na atomatik",
   "StairBuilder.rampSlope": "Ƙara tsayin ciki har da saukowa ko rage tsayin.",
   "StairBuilder.heightValue": "Shigar da tsawo",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "An kai iyakar tsayin hawa.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "Harshen mod",
   "StairBuilder.gameLanguage": "Harshen wasa",
-  "StairBuilder.textDirection": "ltr"
+  "StairBuilder.textDirection": "ltr",
+  "StairBuilder.allSegments": "Duk sassa",
+  "StairBuilder.copyPointSettings": "Kwafi",
+  "StairBuilder.pastePointSettings": "Manna"
 }

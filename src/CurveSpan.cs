@@ -18,7 +18,9 @@ internal sealed class CurveSpan {
   error="";float height=D.y-A.y;bool vertical=Mathf.Abs(B.y-Mathf.Lerp(A.y,D.y,1f/3))>.001f||Mathf.Abs(C.y-Mathf.Lerp(A.y,D.y,2f/3))>.001f;if(Mathf.Abs(height)<.001f&&!vertical&&WidthA==WidthB)return true;
   SourceLength=HorizontalLength;
   Source=new Stair{Width=WidthA==0?style.Width:WidthA,EndWidth=WidthB,Style=style.Style,Railing=style.Railing,Ramp=style.Ramp,AutoLandings=style.AutoLandings,GroundB=new Vector3(0,height,SourceLength)};
-  if(vertical){if(!VerticalCurvePlan.Build(this,style,out Profile,out error))return false;Profile.SizeSegment(0,0,Vector3.zero,Source.GroundB,Source.Width,Source.FinishWidth);Source.RenderPlan=Profile;return true;}
+  bool forceRamp=style.Points[Segment].ForceRamp;
+  Source.Points[0].ForceRamp=forceRamp;
+  if(vertical){if(!VerticalCurvePlan.Build(this,style,forceRamp,out Profile,out error))return false;Profile.SizeSegment(0,0,Vector3.zero,Source.GroundB,Source.Width,Source.FinishWidth);Source.RenderPlan=Profile;return true;}
   return RoutePlan.Build(Source,out Profile,out error);
  }
  // Native BuildCurveMatrix stores a cubic longitudinal coordinate in its w row.

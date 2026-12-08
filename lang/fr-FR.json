@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "Augmentation de la hauteur",
   "StairBuilder.stairs": "Escalier",
   "StairBuilder.ramp": "Rampe",
+  "StairBuilder.forceRamp": "Rampe sans limite de pente",
   "StairBuilder.rampInfo": "Rampe · pente maximale 1:12 · paliers de repos automatiques",
   "StairBuilder.rampSlope": "La rampe est trop raide, augmentez la longueur ou abaissez la hauteur.",
   "StairBuilder.heightValue": "Entrer en hauteur",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "La limite de longueur de l'escalier est atteinte.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "Langue du mod",
   "StairBuilder.gameLanguage": "Langue du jeu",
-  "StairBuilder.textDirection": "ltr"
+  "StairBuilder.textDirection": "ltr",
+  "StairBuilder.allSegments": "Tous les segments",
+  "StairBuilder.copyPointSettings": "Copier",
+  "StairBuilder.pastePointSettings": "Coller"
 }

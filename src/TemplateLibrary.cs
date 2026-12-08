@@ -8,12 +8,13 @@ using UnityEngine;
 namespace StairBuilder {
 internal sealed class StairTemplate {
  public string Id,Name;public float Width,EndWidth;public int Style,Railing,DeckColor,RailColor;public bool Solid,Ramp,AutoLandings;public float[] Points;public int[] Hidden;public float[] Added;public float[] Curves;public float[] CurveHeights;public float[] PointWidths;
+ [JsonProperty(DefaultValueHandling=DefaultValueHandling.Ignore)]public int ForcedRampSegments;
  internal static StairTemplate From(Stair s,string name){
   var heights=new List<float>();foreach(var p in s.Points){heights.Add(p.VerticalOut);heights.Add(p.VerticalIn);}
   var curves=new List<float>();foreach(var p in s.Points){curves.Add(p.Curved?1:0);curves.AddRange(new[]{p.HandleOut.x,p.HandleOut.y,p.HandleOut.z,p.HandleIn.x,p.HandleIn.y,p.HandleIn.z});}
   var points=new List<float>();var origin=s.A;
   foreach(var p in s.Points){var v=p.Ground+Vector3.up*p.Offset-origin;points.Add(v.x);points.Add(v.y);points.Add(v.z);}
-  return new StairTemplate{Id=Guid.NewGuid().ToString("N"),Name=name,PointWidths=s.HasPointWidths?s.PointWidths():null,EndWidth=s.EndWidth,Width=s.Width,Style=s.Style,Railing=s.Railing,DeckColor=s.DeckColor,RailColor=s.RailColor,Solid=s.Solid,Ramp=s.Ramp,AutoLandings=s.AutoLandings,Points=points.ToArray(),Hidden=s.SuppressedSupports.ToArray(),Added=s.AddedSupports.ToArray(),Curves=s.HasCurves?curves.ToArray():null,CurveHeights=s.HasCurves?heights.ToArray():null};
+  return new StairTemplate{Id=Guid.NewGuid().ToString("N"),Name=name,PointWidths=s.HasPointWidths?s.PointWidths():null,EndWidth=s.EndWidth,Width=s.Width,Style=s.Style,Railing=s.Railing,DeckColor=s.DeckColor,RailColor=s.RailColor,Solid=s.Solid,Ramp=s.Ramp,ForcedRampSegments=s.ForcedRampSegments,AutoLandings=s.AutoLandings,Points=points.ToArray(),Hidden=s.SuppressedSupports.ToArray(),Added=s.AddedSupports.ToArray(),Curves=s.HasCurves?curves.ToArray():null,CurveHeights=s.HasCurves?heights.ToArray():null};
  }
  internal Stair Create(){
   if(Points==null||Points.Length<6||Points.Length>96||Points.Length%3!=0||!WidthPolicy.Valid(Width)||Style<0||Style>7||Railing< -1||(Railing>5&&Railing!=7&&Railing!=8&&Railing!=9)||DeckColor< -1||DeckColor>0xffffff||RailColor< -1||RailColor>0xffffff||Hidden==null||Hidden.Length>4096)throw new InvalidDataException("Invalid template");
@@ -27,6 +28,7 @@ internal sealed class StairTemplate {
    if(PointWidths.Length!=s.Points.Count||PointWidths.Any(w=>!WidthPolicy.Valid(w)))throw new InvalidDataException("Invalid template point widths");
    s.SetPointWidths(PointWidths);
   }else if(s.EndWidth!=0&&s.Points.Count>2)s.SetPointWidths(s.PointWidths());
+  if(!s.ReadForcedRampSegments(ForcedRampSegments))throw new InvalidDataException("Invalid template ramp segments");
   if(s.Points[s.Points.Count-1].Curved)throw new InvalidDataException("Invalid final curve flag");
   if(!s.Solve(out _,out _,out _,out _))throw new InvalidDataException("Invalid route");return s;
  }

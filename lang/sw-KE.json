@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "Ongezeko la urefu",
   "StairBuilder.stairs": "Ngazi",
   "StairBuilder.ramp": "Njia ya mteremko",
+  "StairBuilder.forceRamp": "Njia panda bila kikomo cha mwinuko",
   "StairBuilder.rampInfo": "Njia ya mteremko · mteremko wa juu 1:12 · majukwaa ya mapumziko ya kiotomatiki",
   "StairBuilder.rampSlope": "Ramp ni mrefu sana. ongeza urefu pamoja na kutua au kupunguza urefu.",
   "StairBuilder.heightValue": "Ingiza urefu",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "Upeo wa urefu wa ngazi umefikiwa.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "Lugha ya mod",
   "StairBuilder.gameLanguage": "Lugha ya mchezo",
-  "StairBuilder.textDirection": "ltr"
+  "StairBuilder.textDirection": "ltr",
+  "StairBuilder.allSegments": "Sehemu zote",
+  "StairBuilder.copyPointSettings": "Nakili",
+  "StairBuilder.pastePointSettings": "Bandika"
 }

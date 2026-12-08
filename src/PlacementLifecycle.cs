@@ -4,7 +4,7 @@ public partial class StairSystem {
   if(a==null||b==null||a.FinishWidth!=b.FinishWidth||a.Width!=b.Width||a.Ramp!=b.Ramp||a.AutoLandings!=b.AutoLandings||a.Points.Count!=b.Points.Count)return false;
   for(int i=0;i<a.Points.Count;i++){
    var p=a.Points[i];var q=b.Points[i];
-   if(!p.Ground.Equals(q.Ground)||p.Width!=q.Width||p.Offset!=q.Offset||p.Curved!=q.Curved||p.VerticalOut!=q.VerticalOut||p.VerticalIn!=q.VerticalIn||!p.HandleOut.Equals(q.HandleOut)||!p.HandleIn.Equals(q.HandleIn))return false;
+   if(!p.Ground.Equals(q.Ground)||p.Width!=q.Width||p.Offset!=q.Offset||p.Curved!=q.Curved||p.ForceRamp!=q.ForceRamp||p.VerticalOut!=q.VerticalOut||p.VerticalIn!=q.VerticalIn||!p.HandleOut.Equals(q.HandleOut)||!p.HandleIn.Equals(q.HandleIn))return false;
   }
   return true;
  }

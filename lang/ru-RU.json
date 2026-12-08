@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "Увеличение высоты",
   "StairBuilder.stairs": "Лестница",
   "StairBuilder.ramp": "Пандус",
+  "StairBuilder.forceRamp": "Пандус без ограничения уклона",
   "StairBuilder.rampInfo": "Пандус · максимальный уклон 1:12 · автоматические площадки отдыха",
   "StairBuilder.rampSlope": "Увеличьте длину, включая посадку, или снижьте высоту.",
   "StairBuilder.heightValue": "Введите высоту",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "Достигнут лимит длины лестницы.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "Язык мода",
   "StairBuilder.gameLanguage": "Язык игры",
-  "StairBuilder.textDirection": "ltr"
+  "StairBuilder.textDirection": "ltr",
+  "StairBuilder.allSegments": "Все участки",
+  "StairBuilder.copyPointSettings": "Копировать",
+  "StairBuilder.pastePointSettings": "Вставить"
 }

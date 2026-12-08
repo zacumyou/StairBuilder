@@ -21,6 +21,9 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
  internal float DisplayHeight=>Draft==null?0:AbsolutePlacement?placementHeight.Value:AbsoluteHeight?Draft.Point(ActivePoint).y:!HaveA?PendingOffset:Draft.Points[ActivePoint].Offset;
  readonly List<int> curvePathUpgrades=new List<int>();
  internal bool CanCommit=>aiMode ? AiCanRequest : DetailedCanCommit;
+ static float copiedPointWidth,copiedPointOffset;
+ internal bool HasPointSettings=>copiedPointWidth>0;
+ internal bool CanEditSegments=>Draft!=null&&HaveA&&HaveB&&!AiMode&&!GroupPlacement&&!GizmoHeld&&!DraggingWidth&&MovingPoint<0&&curveHandle<0;
  bool DetailedCanCommit=>aiLandingDrag<0&&aiDrag<0&&!PreviewLoading&&!AiLoading&&(!aiMode||aiProposals.Count>0)&&!DraggingWidth&&MovingPoint<0&&curveHandle<0&&HaveA&&HaveB&&Draft!=null&&preview!=null&&previewReady&&preview.NativeReady&&Draft.Solve(out _,out _,out _,out _);
  // Placement modes use temporary snap choices without overwriting saved settings.
  bool newStairPlacement;
@@ -185,8 +188,29 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
     }break;
    case "style":if(Draft!=null&&parts.Length==2&&int.TryParse(parts[1],out int style)&&style>=0&&style<=7){if(Draft.Style==style)break;Draft.Style=style;PlayStairSound(5);Rebuild();}break;
    case "ramp":if(Draft!=null){Draft.Ramp=!Draft.Ramp;SelectedSupport=-1;Draft.SuppressedSupports.Clear();PlayStairSound(5);Rebuild();}break;
+   case "segmentRamp":
+    if(CanEditSegments&&parts.Length==3&&int.TryParse(parts[1],out int segment)&&segment>=0&&segment<Draft.Points.Count-1&&
+       (parts[2]=="0"||parts[2]=="1")){
+     var start=Draft.Points[segment];
+     bool forceRamp=parts[2]=="1";
+     if(start.ForceRamp==forceRamp)break;
+     start.ForceRamp=forceRamp;
+     SelectedSupport=-1;
+     PlayStairSound(5);
+     Rebuild();
+    }
+    break;
    case "raise":Adjust(1);break;
    case "lower":Adjust(-1);break;
+   case "copyPointSettings":case "pastePointSettings":
+    if(!CanEditSegments||parts.Length!=2||!int.TryParse(parts[1],out int targetPoint)||targetPoint!=ActivePoint||targetPoint<0||targetPoint>=Draft.Points.Count)return;
+    if(parts[0]=="copyPointSettings"){
+     copiedPointWidth=Draft.SelectedWidth(targetPoint);
+     copiedPointOffset=Draft.Points[targetPoint].Offset;
+     PlayStairSound(5);return;
+    }
+    if(!HasPointSettings||!SetWidth(copiedPointWidth,"pointWidth",copiedPointOffset))return;
+    break;
    case "pointWidth":case "shiftPointWidth":
     if(Draft!=null&&!GroupPlacement&&MovingPoint<0&&parts.Length==3&&int.TryParse(parts[1],out int widthIndex)&&widthIndex==ActivePoint&&
        widthIndex>=0&&widthIndex<Draft.Points.Count&&float.TryParse(parts[2],NumberStyles.Float,CultureInfo.InvariantCulture,out float pointValue))

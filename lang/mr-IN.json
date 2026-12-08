@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "उंचीची वाढ",
   "StairBuilder.stairs": "जिना",
   "StairBuilder.ramp": "उतारमार्ग",
+  "StairBuilder.forceRamp": "उतार मर्यादेशिवाय रॅम्प",
   "StairBuilder.rampInfo": "उतारमार्ग · कमाल उतार 1:12 · स्वयंचलित विसावे",
   "StairBuilder.rampSlope": "रॅम्प खूप उंच आहे. लँडिंगसह लांबी वाढवा किंवा उंची कमी करा.",
   "StairBuilder.heightValue": "उंची प्रविष्ट करा",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "पायऱ्यांची लांबी मर्यादा गाठली.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "मॉडची भाषा",
   "StairBuilder.gameLanguage": "खेळाची भाषा",
-  "StairBuilder.textDirection": "ltr"
+  "StairBuilder.textDirection": "ltr",
+  "StairBuilder.allSegments": "सर्व विभाग",
+  "StairBuilder.copyPointSettings": "कॉपी करा",
+  "StairBuilder.pastePointSettings": "पेस्ट करा"
 }

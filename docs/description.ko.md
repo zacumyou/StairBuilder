@@ -1,5 +1,7 @@
 # Stair Builder
 
+*   **계단과 경사로 함께 만들기.** 점 목록에서 두 점 사이의 **경사로**를 누르면 그 구간만 경사로로 바뀝니다. 1:12보다 가파른 곳에도 적용할 수 있습니다.
+
 **지원 언어**
 
 한국어 · English · 简体中文 · 繁體中文 · 日本語 · Português (Brasil) · Español · Français · Deutsch · Русский · Bahasa Indonesia · Tiếng Việt · Kiswahili · Hausa · Naijá (Nigerian Pidgin) · हिन्दी · বাংলা · मराठी · తెలుగు · اردو · العربية الفصحى · العربية المصرية

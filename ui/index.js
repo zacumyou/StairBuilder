@@ -1,3 +1,6 @@
+import collapseRow from './icons/collapseRow.svg';
+import paste from './icons/paste.svg';
+import expandRow from './icons/expandRow.svg';
 import nativeSnapAll from './icons/snap-native-All.svg';
 import nativeSnapObjectSurface from './icons/snap-native-ObjectSurface.svg';
 import nativeSnapNetSide from './icons/snap-native-NetSide.svg';
@@ -86,7 +89,7 @@ import networkIcon from './icons/network.svg';
 
 const h=(type,props,...children)=>React.createElement(type,props&&props.className?{...props,className:props.className.split(' ').map(x=>styles[x]||x).join(' ')}:props,...children);
 
-const defaults={loadingAnchor:'',preparing:false,autoBridge:'',curveEditing:'',curvePrototype:'',panelPosition:'',canUndo:false,canRedo:false,supportAction:'',pointAction:'',floatingActions:'',templateLength:0,templateDate:'',templateTest:'',templates:'',canStoreTemplate:false,groupPlacement:false,widthHandle:'',open:false,haveA:false,ready:false,draft:false,canCommit:false,editing:false,minWidth:2,maxWidth:2,selectedWidth:2,detailEndWidth:2,width:2,point:0,pointCount:2,selectedOffset:0,moving:-1,count:0,offsetA:0,offsetB:0,status:'select',connection:'',guide:'',dimensions:'',snapDirections:true,snapAlignment:true,showSnapGuides:true,heightStep:1,ramp:false,style:0,rightAngle:false,guideId:0,guideCount:0,hoverPoint:-1,selectedSupport:-1,hiddenSupports:0,canBranch:false,detailId:0,detailWidth:2,snapObjects:false,snapNetworks:false,absoluteHeight:false,worldHeight:0,groundHeight:0,gentle:false,solid:false,railing:-1,deckColor:-1,railColor:-1};
+const defaults={loadingAnchor:'',preparing:false,autoBridge:'',curveEditing:'',curvePrototype:'',panelPosition:'',canUndo:false,canRedo:false,supportAction:'',pointAction:'',floatingActions:'',templateLength:0,templateDate:'',templateTest:'',templates:'',canStoreTemplate:false,groupPlacement:false,widthHandle:'',open:false,haveA:false,ready:false,draft:false,canCommit:false,editing:false,minWidth:2,maxWidth:2,selectedWidth:2,detailEndWidth:2,width:2,point:0,pointCount:2,selectedOffset:0,moving:-1,count:0,offsetA:0,offsetB:0,status:'select',connection:'',guide:'',dimensions:'',snapDirections:true,snapAlignment:true,showSnapGuides:true,heightStep:1,ramp:false,forcedRampSegments:0,hasPointSettings:false,canEditSegments:false,style:0,rightAngle:false,guideId:0,guideCount:0,hoverPoint:-1,selectedSupport:-1,hiddenSupports:0,canBranch:false,detailId:0,detailWidth:2,snapObjects:false,snapNetworks:false,absoluteHeight:false,worldHeight:0,groundHeight:0,gentle:false,solid:false,railing:-1,deckColor:-1,railColor:-1};
 
 const bindings=Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,bindValue('StairBuilder',k,v)]));
 
@@ -129,7 +132,7 @@ function AutoBridgeControls({raw,t}){const a=JSON.parse(raw||'{}');if(!a.active)
 }
 function Menu(){const ready=useValue(bindings.ready),open=useValue(bindings.open);return ready?h(Tooltip,{tooltip:'Stair Builder'},h(FloatingButton,{src:icon,tinted:false,selected:open,onSelect:()=>send('toggle')})):null;}
 
-const icons={ai:aiSparkles,undo:undoIcon,redo:redoIcon,saveTemplate:saveTemplateIcon,overwrite:overwriteIcon,zero:zeroIcon,edit:editIcon,rotateLeft:rotateLeftIcon,rotateRight:rotateRightIcon,copy:copyIcon,library:libraryIcon,directions:directionIcon,alignment:alignmentIcon,surface:surfaceIcon,network:networkIcon,guides:guidesIcon,close:closeIcon,plus:plusIcon,minus:minusIcon,check:checkIcon,move:moveIcon,trash:trashIcon,start:startIcon,end:endIcon,stairs:stairsIcon,info:infoIcon,width:widthIcon,height:heightIcon,rightAngle:rightAngleIcon,support:supportIcon};
+const icons={paste,collapseRow,expandRow,ai:aiSparkles,undo:undoIcon,redo:redoIcon,saveTemplate:saveTemplateIcon,overwrite:overwriteIcon,zero:zeroIcon,edit:editIcon,rotateLeft:rotateLeftIcon,rotateRight:rotateRightIcon,copy:copyIcon,library:libraryIcon,directions:directionIcon,alignment:alignmentIcon,surface:surfaceIcon,network:networkIcon,guides:guidesIcon,close:closeIcon,plus:plusIcon,minus:minusIcon,check:checkIcon,move:moveIcon,trash:trashIcon,start:startIcon,end:endIcon,stairs:stairsIcon,info:infoIcon,width:widthIcon,height:heightIcon,rightAngle:rightAngleIcon,support:supportIcon};
 
 const glyph=name=>h('img',{className:'icon',src:icons[name],alt:'','aria-hidden':true});
 
@@ -249,6 +252,31 @@ function CurveControls({raw,t,handles=false,draft=false,next=false,markersRef}){
  null);
 }
 function CurveStatus({raw,t}){let data;try{data=JSON.parse(raw);}catch{return null;}return data.error?h('p',{className:'error'},t('curveError')+' '+data.error):data.preparing?h('p',null,t('curvePreparing')):null;}
+function RoutePointList({s,t,children}){
+ const [fold,setFold]=React.useState(-1),ref=React.useRef(null);
+ React.useLayoutEffect(()=>{if(ref.current&&s.pointCount>4&&typeof ref.current.scrollIntoView==='function'){try{ref.current.scrollIntoView({block:'nearest'})}catch{}}},[s.point,fold,s.pointCount]);
+
+ const last=s.pointCount-1;
+ const pointName=i=>i===0?t('startPoint'):i===last?t('endPoint'):t('waypoint')+' '+(i+1);
+ const height=Math.min(390,s.pointCount*46+(fold===s.point?0:176)+2);
+ const rows=Array.from({length:s.pointCount},(_,i)=>{
+  const expanded=s.point===i&&fold!==i;const point=[h('button',{key:'point'+i,className:'point'+(s.point===i?' selected':''),'aria-pressed':s.point===i,
+   disabled:s.moving>=0,'aria-expanded':expanded,onClick:()=>{setFold(expanded?i:-1);send('point:'+i)}},glyph(i===0?'start':i===last?'end':'move'),h('span',null,pointName(i)),h('span',{className:'arrow','aria-hidden':true},glyph(expanded?'collapseRow':'expandRow'))),expanded?h('div',{key:'fields'+i,ref,className:'inset'},!s.groupPlacement&&s.moving<0?h('div',{className:'pointClipboard'},['copyPointSettings','pastePointSettings'].map((cmd,n)=>h('button',{key:cmd,className:'clipButton',disabled:!s.canEditSegments||(n===1&&!s.hasPointSettings),title:t(cmd),'aria-label':t(cmd),onClick:()=>send(cmd+':'+i)},glyph(n?'paste':'copy'),h('span',null,t(cmd))))):null,children):null];
+  if(i===last){
+   const action=(cmd,icon,limit)=>h('button',{className:'endAction',title:t(cmd),'aria-label':t(cmd),
+    disabled:limit||s.moving>=0||!s.canEditSegments,onClick:()=>send(cmd)},glyph(icon));
+   return [h('div',{key:'endRow',className:'endRow'},point[0],
+    !s.groupPlacement?h('div',{className:'endActions'},action('addPoint','plus',s.pointCount>=32),action('undoPoint','minus',s.pointCount<=2)):null),point[1]];
+  }
+  const forced=(s.forcedRampSegments&(1<<i))!==0;
+  const mode=(label,value)=>h('button',{className:'segment'+(forced===value?' selected':''),'aria-pressed':forced===value,
+   disabled:!s.canEditSegments,onClick:()=>{if(forced!==value)send('segmentRamp:'+i+':'+Number(value));}},t(label));
+  return [point,h('div',{key:'segment'+i,className:'routeSegment'},h('div',{className:'segments',role:'group',
+   'aria-label':pointName(i)+' → '+pointName(i+1)},mode(s.ramp?'ramp':'stairs',false),mode(s.ramp?'forceRamp':'ramp',true)))];
+ }).flat();
+ return h(Scrollable,{className:'points',vertical:true,trackVisibility:'scrollable',style:{height:height+'rem'}},
+  h('div',{className:'pointList',role:'group','aria-label':t('waypoint')},rows));
+}
 // Stairs are selected as a whole by the mod. Mount the game's inspector shell
 // without binding its entity actions to one of the stair's walking areas.
 function StairInspector({s,t}){
@@ -409,21 +437,19 @@ function App(){
      h('span',{className:'value'},widthNumber(t('width'),'width',mixedWidth?'':s.width,mixedWidth?Number(s.minWidth.toFixed(1))+'–'+Number(s.maxWidth.toFixed(1)):undefined),h('small',null,' m')),
      iconButton(t('width')+' +','shiftWidth:1','plus',s.maxWidth>=32)),
 
-    s.draft&&!JSON.parse(s.autoBridge||'{}').active?h('div',{className:'segments'},[false,true].map(value=>h('button',{key:String(value),className:'segment'+(s.ramp===value?' selected':''),'aria-pressed':s.ramp===value,onClick:()=>{if(s.ramp!==value)send('ramp');}},t(value?'ramp':'stairs')))):null,
+    s.draft&&!JSON.parse(s.autoBridge||'{}').active?h('div',{className:'globalMode'},h('span',null,t('allSegments')),h('div',{className:'segments'},[false,true].map(value=>h('button',{key:String(value),className:'segment'+(s.ramp===value?' selected':''),'aria-pressed':s.ramp===value,onClick:()=>{if(s.ramp!==value)send('ramp');}},t(value?'ramp':'stairs'))))):null,
 
 
     s.draft&&!JSON.parse(s.autoBridge||'{}').active?h(React.Fragment,null,
 
-     h(Scrollable,{className:'points',vertical:true,trackVisibility:'scrollable',style:{height:Math.min(168,s.pointCount*38+2)+'rem'}},h('div',{className:'pointList',role:'group','aria-label':t('waypoint')},Array.from({length:s.pointCount},(_,i)=>h('button',{key:i,className:'point'+(s.point===i?' selected':''),'aria-pressed':s.point===i,disabled:s.moving>=0,onClick:()=>send('point:'+i)},i===0?glyph('start'):i===s.pointCount-1?glyph('end'):glyph('move'),h('span',null,i===0?t('startPoint'):i===s.pointCount-1?t('endPoint'):t('waypoint')+' '+(i+1)))))),
-
+     h(RoutePointList,{s,t},h('div',{className:'inlineFields'},
      !s.groupPlacement&&s.moving<0?pointWidthControl():null,
 
      [['absoluteElevation','worldHeight','absoluteValue','absoluteStep'],['relativeElevation','groundHeight','relativeValue','relativeStep']].map(([label,key,command,increment])=>h('div',{key},
       h('div',{className:'sectionTitle heightLabel'},h('span',{className:'heightLabelText'},glyph('height'),t(label)),key==='groundHeight'?h('button',{className:'zeroHeight',disabled:Math.abs(s.groundHeight)<.001,onClick:()=>send('relativeValue:0'),title:t('groundZero'),'aria-label':t('groundZero')},glyph('zero')):null),
       h('div',{className:'heightControl'},iconButton(t('lower'),increment+':-1','minus'),
        h('span',{className:'value',dir:'ltr'},h('input',{key:s.point+':'+s[key],type:'number',className:'heightInput',defaultValue:Number(s[key].toFixed(2)),step:heightStep,'aria-label':t(label),onFocus:e=>e.target.select(),onBlur:e=>{const v=e.target.value.trim();if(v!==''&&Number.isFinite(Number(v)))send(command+':'+Number(v));else e.target.value=s[key];},onKeyDown:e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();e.target.blur();}if(e.key==='Escape'){e.preventDefault();e.target.value=s[key];e.target.blur();}}}),h('small',null,' m')),
-       iconButton(t('raise'),increment+':1','plus')))),
-     h('div',{className:'heightSteps'},h('span',null,t('heightStep')),
+       iconButton(t('raise'),increment+':1','plus')))))),h('div',{className:'heightSteps'},h('span',null,t('heightStep')),
       h('div',{className:'heightControl',dir:'ltr'},
        iconButton(t('heightStep')+' −','heightStepChange:-1','minus',heightStep<=.01),
        h('span',{className:'value'},h('input',{key:heightStep,type:'number',min:.01,max:10000,step:.01,
@@ -433,14 +459,12 @@ function App(){
         onKeyDown:e=>{e.stopPropagation();if(e.key==='Escape')e.target.value=heightStep;if(e.key==='Escape'||e.key==='Enter')e.target.blur();}}),h('small',null,' m')),
        iconButton(t('heightStep')+' +','heightStepChange:1','plus',heightStep>=10000))),
 
-     s.moving<0&&s.point>0?button(t('level'),'level','width','quiet wide'):null,
 
      s.moving<0?h('div',{className:'pointActions'},button(t('move'),'move','move','quiet'),s.editing?button(t('branch'),'branch','plus','quiet',!s.canBranch):null):null,
 
      s.editing&&s.moving<0&&!s.canBranch?h('div',{className:'bridgeHint'},t('branchApplyFirst')):null,
 
      s.moving<0?h(CurveControls,{raw:s.curveEditing,t,next:true}):null,
-     h('div',{className:'routeActions'},button(t('addPoint'),'addPoint','plus','quiet',s.moving>=0||s.pointCount>=32),s.pointCount>2?iconButton(t('undoPoint'),'undoPoint','minus',s.moving>=0):null),
 
      s.selectedSupport>=0?h('div',{className:'supportSelection'},button(t('deleteSupport'),'deleteSupport','trash','danger wide',s.moving>=0)):null,
 

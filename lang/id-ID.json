@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "Peningkatan ketinggian",
   "StairBuilder.stairs": "Tangga",
   "StairBuilder.ramp": "Jalur landai",
+  "StairBuilder.forceRamp": "Ramp tanpa batas kemiringan",
   "StairBuilder.rampInfo": "Jalur landai · kemiringan maksimum 1:12 · bordes otomatis",
   "StairBuilder.rampSlope": "Ramp terlalu curam.Tambah panjang termasuk pendaratan atau menurunkan ketinggian.",
   "StairBuilder.heightValue": "Masukkan ketinggian",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "Hingga batas panjang tangga.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "Bahasa mod",
   "StairBuilder.gameLanguage": "Bahasa permainan",
-  "StairBuilder.textDirection": "ltr"
+  "StairBuilder.textDirection": "ltr",
+  "StairBuilder.allSegments": "Semua segmen",
+  "StairBuilder.copyPointSettings": "Salin",
+  "StairBuilder.pastePointSettings": "Tempel"
 }

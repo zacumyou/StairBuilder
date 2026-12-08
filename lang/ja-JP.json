@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "高さの刻み幅",
   "StairBuilder.stairs": "階段",
   "StairBuilder.ramp": "スロープ",
+  "StairBuilder.forceRamp": "勾配制限なしのスロープ",
   "StairBuilder.rampInfo": "スロープ · 最大勾配 1:12 · 踊り場を自動配置",
   "StairBuilder.rampSlope": "勾配が急すぎます。踊り場を含めて長くするか、高さを下げてください。",
   "StairBuilder.heightValue": "高さを入力",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "階段の長さが上限に達しました。",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "MOD の言語",
   "StairBuilder.gameLanguage": "ゲームの言語に合わせる",
-  "StairBuilder.textDirection": "ltr"
+  "StairBuilder.textDirection": "ltr",
+  "StairBuilder.allSegments": "全区間",
+  "StairBuilder.copyPointSettings": "コピー",
+  "StairBuilder.pastePointSettings": "貼り付け"
 }

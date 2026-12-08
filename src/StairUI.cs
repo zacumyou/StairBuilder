@@ -9,6 +9,8 @@ public partial class StairUI:Game.UI.UISystemBase {
  ValueBinding<int> detailId,style,railing,deckColor,railColor;
  ValueBinding<string> supportAction,pointAction,floatingActions;ValueBinding<float> templateLength;ValueBinding<string> templateDate;ValueBinding<string> templateTest;ValueBinding<string> templates;ValueBinding<bool> canStoreTemplate,groupPlacement;ValueBinding<string> widthHandle;ValueBinding<bool> snapObjects,snapNetworks,absoluteHeight;
  ValueBinding<bool> canBranch,ramp,gentle,solid;
+ ValueBinding<int> forcedRampSegments;
+ ValueBinding<bool> canEditSegments,hasPointSettings;
  ValueBinding<bool> snapDirections,snapAlignment,showSnapGuides;ValueBinding<float> heightStep;
  ValueBinding<bool> rightAngle;ValueBinding<int> guideId,guideCount,hoverPoint,selectedSupport,hiddenSupports;
  public override GameMode gameMode=>GameMode.Game;
@@ -20,6 +22,9 @@ public partial class StairUI:Game.UI.UISystemBase {
   AddBinding(deckColor=new ValueBinding<int>("StairBuilder","deckColor",-1));AddBinding(railColor=new ValueBinding<int>("StairBuilder","railColor",-1));
   AddBinding(worldHeight=new ValueBinding<float>("StairBuilder","worldHeight",0));AddBinding(groundHeight=new ValueBinding<float>("StairBuilder","groundHeight",0));AddBinding(gentle=new ValueBinding<bool>("StairBuilder","gentle",false));
   AddBinding(ramp=new ValueBinding<bool>("StairBuilder","ramp",false));
+  AddBinding(forcedRampSegments=new ValueBinding<int>("StairBuilder","forcedRampSegments",0));
+  AddBinding(hasPointSettings=new ValueBinding<bool>("StairBuilder","hasPointSettings",false));
+  AddBinding(canEditSegments=new ValueBinding<bool>("StairBuilder","canEditSegments",false));
   AddBinding(heightStep=new ValueBinding<float>("StairBuilder","heightStep",1f));
   AddBinding(rightAngle=new ValueBinding<bool>("StairBuilder","rightAngle",false));
   AddBinding(guideId=new ValueBinding<int>("StairBuilder","guideId",0));AddBinding(guideCount=new ValueBinding<int>("StairBuilder","guideCount",0));
@@ -44,6 +49,9 @@ public partial class StairUI:Game.UI.UISystemBase {
   style.Update(s.Draft?.Style??0);solid.Update(s.Draft?.Solid??false);railing.Update(s.Draft?.Railing??-1);
   deckColor.Update(s.Draft?.DeckColor??-1);railColor.Update(s.Draft?.RailColor??-1);
   ramp.Update(s.Draft?.Ramp??false);worldHeight.Update(s.WorldHeight);groundHeight.Update(s.GroundHeight);
+  forcedRampSegments.Update(s.Draft?.ForcedRampSegments??0);
+  hasPointSettings.Update(s.HasPointSettings);
+  canEditSegments.Update(s.CanEditSegments);
   heightStep.Update(Mod.Options.EffectiveHeightStep);
   rightAngle.Update(s.RightAngle);guideId.Update(s.GuideId);guideCount.Update(s.GuideCount);hoverPoint.Update(s.HoverPoint);selectedSupport.Update(s.SelectedSupport);hiddenSupports.Update(s.Draft?.SuppressedSupports.Count??0);
   offsetA.Update(s.Draft?.OffsetA??0);offsetB.Update(s.Draft?.OffsetB??0);status.Update(s.Status);connection.Update(s.Connection);guide.Update(s.Guide);

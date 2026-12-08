@@ -74,6 +74,7 @@
   "StairBuilder.heightStep": "Height for each adjustment",
   "StairBuilder.stairs": "Stairs",
   "StairBuilder.ramp": "Ramp",
+  "StairBuilder.forceRamp": "Ramp wey no get slope limit",
   "StairBuilder.rampInfo": "Ramp · steepness limit 1:12 · rest platforms dey come by demself",
   "StairBuilder.rampSlope": "Ramp too steep. Make am longer with the landings, or reduce the height.",
   "StairBuilder.heightValue": "Enter height",
@@ -217,5 +218,8 @@
   "StairBuilder.landingLimit": "You don reach the limit for stair length.",
   "Options.OPTION[StairBuilder.StairBuilder.Mod.Settings.Language]": "Language for this mod",
   "StairBuilder.gameLanguage": "Use game language",
-  "StairBuilder.textDirection": "ltr"
+  "StairBuilder.textDirection": "ltr",
+  "StairBuilder.allSegments": "All di parts",
+  "StairBuilder.copyPointSettings": "Copy",
+  "StairBuilder.pastePointSettings": "Paste"
 }

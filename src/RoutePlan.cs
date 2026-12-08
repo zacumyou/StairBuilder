@@ -35,7 +35,7 @@ internal sealed class RoutePlan {
  sealed class Cached {
   internal Stair Snapshot;internal RoutePlan Plan;internal string Error;internal bool Valid;
   internal bool Matches(Stair s){var a=Snapshot;if(a==null||a.FinishWidth!=s.FinishWidth||a.Width!=s.Width||a.Style!=s.Style||a.Railing!=s.Railing||a.Ramp!=s.Ramp||a.AutoLandings!=s.AutoLandings||a.Points.Count!=s.Points.Count)return false;
-   for(int i=0;i<s.Points.Count;i++){var p=a.Points[i];var q=s.Points[i];if(!p.Ground.Equals(q.Ground)||p.Width!=q.Width||p.Offset!=q.Offset||p.Curved!=q.Curved||p.VerticalOut!=q.VerticalOut||p.VerticalIn!=q.VerticalIn||!p.HandleOut.Equals(q.HandleOut)||!p.HandleIn.Equals(q.HandleIn))return false;}return true;
+   for(int i=0;i<s.Points.Count;i++){var p=a.Points[i];var q=s.Points[i];if(!p.Ground.Equals(q.Ground)||p.Width!=q.Width||p.Offset!=q.Offset||p.Curved!=q.Curved||p.ForceRamp!=q.ForceRamp||p.VerticalOut!=q.VerticalOut||p.VerticalIn!=q.VerticalIn||!p.HandleOut.Equals(q.HandleOut)||!p.HandleIn.Equals(q.HandleIn))return false;}return true;
   }
  }
  static readonly ConditionalWeakTable<Stair,Cached> cache=new ConditionalWeakTable<Stair,Cached>();
@@ -74,10 +74,11 @@ internal sealed class RoutePlan {
    // Flat connectors may simply fill the small gap between adjacent turning pads.
    if(length<(height<.001f?.001f:.6f)-.00001f){error="landingSpace";return false;}
    if(height<.001f){plan.Pads.Add(new Pad{SupportId=100+segment,Center=(a+b)*.5f,Forward=direction,ConnectionDistance=length*.5f,Width=s.Width,Length=length,Openings=new[]{-direction,direction}});plan.SizeSegment(firstRun,firstPad,a,b,wa,wb);continue;}
-   if(s.Ramp){
+   bool forceRamp=s.Points[segment].ForceRamp;
+   if(s.Ramp||forceRamp){
     int flights=s.AutoLandings?Math.Max(1,Mathf.CeilToInt(length/9f)):1;
     float travel=length-(flights-1)*1.5f;
-    if(travel<=0||height/travel>1f/12f+.00001f){error="rampSlope";return false;}
+    if(travel<=0||(!forceRamp&&height/travel>1f/12f+.00001f)){error="rampSlope";return false;}
     var origin=a.y<=b.y?a:b;var finish=a.y<=b.y?b:a;var along=finish-origin;along.y=0;along.Normalize();
     for(int k=0;k<flights;k++){
      var from=origin+along*(k*(travel/flights+1.5f))+Vector3.up*(height*k/flights);

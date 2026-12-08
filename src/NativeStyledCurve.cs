@@ -30,6 +30,7 @@ internal sealed class NativeCurveLibrary:IDisposable {
  internal void Attach(Visual owner,Stair s,CurveSpan span){
   string key=s.Style+"_"+s.EffectiveRailing+"_"+s.Width.ToString("R",CultureInfo.InvariantCulture)+"_"+s.DeckColor+"_"+s.RailColor+(span.Source==null?"":"_profile_"+span.SourceLength.ToString("R",CultureInfo.InvariantCulture)+"_"+(span.D.y-span.A.y).ToString("R",CultureInfo.InvariantCulture)+"_"+s.Ramp+"_"+s.AutoLandings+"_v"+(span.B.y-span.A.y).ToString("R",CultureInfo.InvariantCulture)+"_"+(span.C.y-span.A.y).ToString("R",CultureInfo.InvariantCulture));
   float wa=span.WidthA==0?s.Width:span.WidthA,wb=span.WidthB==0?wa:span.WidthB;
+  if(span.Source?.Points[0].ForceRamp==true)key+="_forceRamp";
   if(wa!=s.Width||wb!=wa)key+="_width_"+wa.ToString("R",CultureInfo.InvariantCulture)+"_"+wb.ToString("R",CultureInfo.InvariantCulture);
   if(!cache.TryGetValue(key,out var entry)){entry=new Entry{Key=key,Style=s.Copy(),Profile=span.Source,Length=span.Source==null?8:span.SourceLength,Requested=Time.unscaledTime};entry.Style.Width=wa;cache.Add(key,entry);}
   entry.Users++;var view=new NativeStyledCurve(owner,span,entry,em,prefabs);views.Add(view);owner.Curves.Add(view);view.AddPicking(s.Width);view.Tick();
@@ -126,10 +127,10 @@ internal sealed class NativeStyledCurve:IDisposable {
  internal void Tick(){
   if(Disposed||entry.Error!=null)return;
   try{
-   if(entity!=Entity.Null&&(!em.Exists(entity)||em.HasComponent<Deleted>(entity))){entity=Entity.Null;Ready=false;hidden=false;}
+   if(entity!=Entity.Null&&(!em.Exists(entity)||em.HasComponent<Deleted>(entity))){entity=Entity.Null;Ready=false;hidden=false;return;}
    if(entity==Entity.Null){
     if(entry.Prefab==null)return;
-    if(!prefabs.TryGetEntity(entry.Prefab,out var prefab)||!em.Exists(prefab)||em.HasComponent<Created>(prefab)||!em.HasBuffer<SubMesh>(prefab)||em.GetBuffer<SubMesh>(prefab,true).Length==0){if(Time.unscaledTime-entry.Requested>30)throw new InvalidOperationException("Styled curve native initialization timed out");return;}
+    if(!prefabs.TryGetEntity(entry.Prefab,out var prefab)||!em.Exists(prefab)||em.HasComponent<Deleted>(prefab)||em.HasComponent<Created>(prefab)||!em.HasBuffer<SubMesh>(prefab)||em.GetBuffer<SubMesh>(prefab,true).Length==0){if(Time.unscaledTime-entry.Requested>30)throw new InvalidOperationException("Styled curve native initialization timed out");return;}
     entity=em.CreateEntity(ComponentType.ReadWrite<Game.Net.Lane>(),ComponentType.ReadWrite<Game.Net.SecondaryLane>(),ComponentType.ReadWrite<Game.Net.Curve>(),ComponentType.ReadWrite<Game.Net.Elevation>(),ComponentType.ReadWrite<PrefabRef>(),ComponentType.ReadWrite<Game.Net.LaneGeometry>(),ComponentType.ReadWrite<Game.Rendering.CullingInfo>(),ComponentType.ReadWrite<Game.Rendering.MeshBatch>(),ComponentType.ReadWrite<Created>(),ComponentType.ReadWrite<Updated>());
     em.SetComponentData(entity,new PrefabRef(prefab));em.SetComponentData(entity,new Game.Net.Elevation(new float2(0)));lastOrigin=new Vector3(float.NaN,0,0);
    }
@@ -137,7 +138,7 @@ internal sealed class NativeStyledCurve:IDisposable {
    if(hide!=em.HasComponent<Game.Tools.Hidden>(entity)){if(hide)em.AddComponent<Game.Tools.Hidden>(entity);else em.RemoveComponent<Game.Tools.Hidden>(entity);hidden=hide;if(!em.HasComponent<Updated>(entity))em.AddComponent<Updated>(entity);}
    if(lastOrigin!=owner.Origin||lastRotation!=owner.Rotation){Vector3 P(Vector3 v){if(entry.Profile!=null)v.y=local.A.y;return owner.Origin+owner.Rotation*v;}var c=new Bezier4x3(P(local.A),P(local.B),P(local.C),P(local.D));em.SetComponentData(entity,new Game.Net.Curve{m_Bezier=c,m_Length=entry.Profile==null?MathUtils.Length(c):entry.Length});if(!em.HasComponent<Updated>(entity))em.AddComponent<Updated>(entity);lastOrigin=owner.Origin;lastRotation=owner.Rotation;}
    Ready=true;
-  }catch(Exception e){Ready=false;entry.Error=e.Message;Mod.Log.Warn("Styled curve rendering failed (handled): "+e);}
+  }catch(Exception e){Ready=false;ReleaseEntity();entry.Error=e.Message;Mod.Log.Warn("Styled curve rendering failed (handled): "+e);}
  }
  internal void AddPicking(float width){
   int count=Math.Min(256,local.Samples);var v=new List<Vector3>();var ii=new List<int>();
@@ -146,7 +147,13 @@ internal sealed class NativeStyledCurve:IDisposable {
   var geometry=new Visual.PickGeometry{Vertices=v.ToArray(),Indices=ii.ToArray(),Bounds=b};owner.PickChunks.Add(new Visual.PickChunk{Bounds=b,Inverse=Matrix4x4.identity,Geometry=geometry,Support=-1});owner.PickVertexCount+=v.Count;
   if(owner.PickChunks.Count==1)owner.InstanceBounds=b;else owner.InstanceBounds.Encapsulate(b);
  }
- internal void ReleaseEntity(){if(entity!=Entity.Null&&em.Exists(entity))em.DestroyEntity(entity);entity=Entity.Null;Ready=false;hidden=false;}
- public void Dispose(){if(Disposed)return;Disposed=true;entry.Users--;if(entity!=Entity.Null&&em.Exists(entity)&&!em.HasComponent<Deleted>(entity))em.AddComponent<Deleted>(entity);entity=Entity.Null;}
+ // SerializerSystem.CreateQuery excludes Deleted. Keep the entity valid for
+ // pending end-frame commands and let the game retire its render components.
+ internal void ReleaseEntity(){
+  if(entity!=Entity.Null&&em.Exists(entity)&&!em.HasComponent<Deleted>(entity))
+   em.AddComponent<Deleted>(entity);
+  entity=Entity.Null;Ready=false;hidden=false;
+ }
+ public void Dispose(){if(Disposed)return;ReleaseEntity();Disposed=true;entry.Users--;}
 }
 }
