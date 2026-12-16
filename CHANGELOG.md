@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.67
+
+- Add more entrances to a footbridge. While editing, hover over a straight, level section above ground, click the branch icon, then place the other end of the stairs.
+- Use right-angle snapping to build stairs perpendicular to the bridge.
+- The branch and support buttons now stay in place as you move the pointer toward them.
+- Steeper stairs now fit in some tight spaces where you couldn't build before.
+
+- 육교 중간에 출입구를 여러 개 만들 수 있습니다. 편집 중 공중에 있는 수평 직선 구간에 마우스를 올리고, 분기 아이콘을 누른 뒤 계단의 끝점을 찍어 주세요.
+- 직각 방향 맞춤을 켜면 육교와 직각으로 계단을 놓을 수 있습니다.
+- 분기와 지지대 추가 버튼이 한곳에 고정돼 클릭하기 쉬워졌습니다.
+- 공간이 좁아 계단을 놓기 어려웠던 곳에도 더 가파른 계단을 만들 수 있습니다.
+
 ## 0.9.66
 
 - Mix stairs and ramps on the same route. A section you switch to a ramp can be steeper than 1:12.

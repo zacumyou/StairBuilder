@@ -9,7 +9,7 @@ public partial class StairUI:Game.UI.UISystemBase {
  ValueBinding<int> detailId,style,railing,deckColor,railColor;
  ValueBinding<string> supportAction,pointAction,floatingActions;ValueBinding<float> templateLength;ValueBinding<string> templateDate;ValueBinding<string> templateTest;ValueBinding<string> templates;ValueBinding<bool> canStoreTemplate,groupPlacement;ValueBinding<string> widthHandle;ValueBinding<bool> snapObjects,snapNetworks,absoluteHeight;
  ValueBinding<bool> canBranch,ramp,gentle,solid;
- ValueBinding<int> forcedRampSegments;
+ ValueBinding<int> forcedRampSegments; ValueBinding<string> deckAction;
  ValueBinding<bool> canEditSegments,hasPointSettings;
  ValueBinding<bool> snapDirections,snapAlignment,showSnapGuides;ValueBinding<float> heightStep;
  ValueBinding<bool> rightAngle;ValueBinding<int> guideId,guideCount,hoverPoint,selectedSupport,hiddenSupports;
@@ -22,6 +22,7 @@ public partial class StairUI:Game.UI.UISystemBase {
   AddBinding(deckColor=new ValueBinding<int>("StairBuilder","deckColor",-1));AddBinding(railColor=new ValueBinding<int>("StairBuilder","railColor",-1));
   AddBinding(worldHeight=new ValueBinding<float>("StairBuilder","worldHeight",0));AddBinding(groundHeight=new ValueBinding<float>("StairBuilder","groundHeight",0));AddBinding(gentle=new ValueBinding<bool>("StairBuilder","gentle",false));
   AddBinding(ramp=new ValueBinding<bool>("StairBuilder","ramp",false));
+  AddBinding(deckAction=new ValueBinding<string>("StairBuilder","deckAction",""));
   AddBinding(forcedRampSegments=new ValueBinding<int>("StairBuilder","forcedRampSegments",0));
   AddBinding(hasPointSettings=new ValueBinding<bool>("StairBuilder","hasPointSettings",false));
   AddBinding(canEditSegments=new ValueBinding<bool>("StairBuilder","canEditSegments",false));
@@ -44,7 +45,10 @@ public partial class StairUI:Game.UI.UISystemBase {
  protected override void OnUpdate(){
   preparing.Update(s.PreviewLoading||s.AiLoading);loadingAnchor.Update(s.PreviewLoadingAnchor);autoBridge.Update(s.AutoBridgeState);curveEditing.Update(s.CurveEditingState);
   curvePrototype.Update(s.CurvePrototypeState);
-  base.OnUpdate();panelPosition.Update(Mod.Options.PanelPosition??"");canUndo.Update(!s.AiMode&&s.CanUndo);canRedo.Update(!s.AiMode&&s.CanRedo);supportAction.Update(s.SupportAction);pointAction.Update(s.PointAction);floatingActions.Update(s.FloatingActions);templateLength.Update(s.TemplateDraftLength);templateDate.Update(System.DateTime.Now.ToString("yyyyMMdd",System.Globalization.CultureInfo.InvariantCulture));templateTest.Update(s.TemplateTestRequest);templates.Update(s.TemplatesJson);canStoreTemplate.Update(s.CanStoreTemplate);groupPlacement.Update(s.GroupPlacement);widthHandle.Update(s.WidthHandle);snapObjects.Update(s.SnapObjects);snapNetworks.Update(s.SnapNetworks);absoluteHeight.Update(s.AbsoluteHeight);detailId.Update(s.DetailStair?.Id??0);detailWidth.Update(s.DetailStair?.MinWidth??2);canBranch.Update(s.CanBranch);pointCount.Update(s.Draft?.Points.Count??2);selectedOffset.Update(s.DisplayHeight);haveA.Update(s.HaveA);open.Update(s.Open);ready.Update(s.Ready);draft.Update(s.Draft!=null);canCommit.Update(s.CanCommit&&s.MovingPoint<0);editing.Update(s.Draft?.Id>0);width.Update(s.Width);minWidth.Update(s.Draft?.MinWidth??s.Width);maxWidth.Update(s.Draft?.MaxWidth??s.Width);selectedWidth.Update(s.AiMode?s.Width:s.Draft?.SelectedWidth(s.ActivePoint)??s.Width);detailEndWidth.Update(s.DetailStair?.MaxWidth??2);point.Update(s.ActivePoint);moving.Update(s.MovingPoint);count.Update(s.Stairs.Count);
+  base.OnUpdate();panelPosition.Update(Mod.Options.PanelPosition??"");canUndo.Update(!s.AiMode&&s.CanUndo);canRedo.Update(!s.AiMode&&s.CanRedo);supportAction.Update(s.SupportAction);pointAction.Update(s.PointAction);floatingActions.Update(s.FloatingActions);templateLength.Update(s.TemplateDraftLength);templateDate.Update(System.DateTime.Now.ToString("yyyyMMdd",System.Globalization.CultureInfo.InvariantCulture));templateTest.Update(s.TemplateTestRequest);templates.Update(s.TemplatesJson);canStoreTemplate.Update(s.CanStoreTemplate);groupPlacement.Update(s.GroupPlacement);widthHandle.Update(s.WidthHandle);snapObjects.Update(s.SnapObjects);snapNetworks.Update(s.SnapNetworks);absoluteHeight.Update(s.AbsoluteHeight);detailId.Update(s.DetailStair?.Id??0);detailWidth.Update(s.DetailStair?.MinWidth??2);bool allowBranch=s.CanBranch;
+  canBranch.Update(allowBranch);
+  deckAction.Update(allowBranch?s.DeckAction:"");
+  pointCount.Update(s.Draft?.Points.Count??2);selectedOffset.Update(s.DisplayHeight);haveA.Update(s.HaveA);open.Update(s.Open);ready.Update(s.Ready);draft.Update(s.Draft!=null);canCommit.Update(s.CanCommit&&s.MovingPoint<0);editing.Update(s.Draft?.Id>0);width.Update(s.Width);minWidth.Update(s.Draft?.MinWidth??s.Width);maxWidth.Update(s.Draft?.MaxWidth??s.Width);selectedWidth.Update(s.AiMode?s.Width:s.Draft?.SelectedWidth(s.ActivePoint)??s.Width);detailEndWidth.Update(s.DetailStair?.MaxWidth??2);point.Update(s.ActivePoint);moving.Update(s.MovingPoint);count.Update(s.Stairs.Count);
   snapDirections.Update(s.SnapDirections);snapAlignment.Update(s.SnapAlignment);showSnapGuides.Update(Mod.Options.ShowSnapGuides);
   style.Update(s.Draft?.Style??0);solid.Update(s.Draft?.Solid??false);railing.Update(s.Draft?.Railing??-1);
   deckColor.Update(s.Draft?.DeckColor??-1);railColor.Update(s.Draft?.RailColor??-1);

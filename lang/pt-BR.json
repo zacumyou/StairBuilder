@@ -61,6 +61,7 @@
   "StairBuilder.showSnapGuides": "Mostrar linhas-guia",
   "StairBuilder.showSnapGuidesHint": "As guias próximas aparecem esmaecidas. A guia de encaixe fica verde. O encaixe é controlado separadamente.",
   "StairBuilder.snapRadius": "Distância de encaixe",
+  "StairBuilder.addExit": "Adicionar acesso",
   "StairBuilder.branch": "Criar ramificação aqui",
   "StairBuilder.pointSelected": "Ponto selecionado. Escolha mover ou criar uma ramificação.",
   "StairBuilder.branchApplyFirst": "Aplique as alterações antes de criar uma ramificação.",

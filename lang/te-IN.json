@@ -61,6 +61,7 @@
   "StairBuilder.showSnapGuides": "మార్గదర్శకాలను చూపించు",
   "StairBuilder.showSnapGuidesHint": "సమీపంలోని గైడ్లను తేలికగా చూపించు మరియు స్నాప్ గైడులను ఆకుపచ్చగా చూపించండి. స్నాపింగ్ను విడిగా నియంత్రించండి.",
   "StairBuilder.snapRadius": "స్నాప్ దూరం",
+  "StairBuilder.addExit": "ప్రవేశం",
   "StairBuilder.branch": "ఇక్కడ శాఖను సృష్టించు",
   "StairBuilder.pointSelected": "పాయింట్ ఎంపిక. కదలిక లేదా శాఖ ఎంచుకోండి.",
   "StairBuilder.branchApplyFirst": "ఒక శాఖను ప్రారంభించే ముందు మీ మార్పులను వర్తింపజేయండి.",

@@ -61,6 +61,7 @@
   "StairBuilder.showSnapGuides": "Hiển thị các hướng dẫn",
   "StairBuilder.showSnapGuidesHint": "Hãy cho các hướng dẫn gần đó xem nhẹ và hướng dẫn bị vỡ xanh.",
   "StairBuilder.snapRadius": "Khoảng bắt dính",
+  "StairBuilder.addExit": "Thêm lối vào",
   "StairBuilder.branch": "Tạo nhánh tại đây",
   "StairBuilder.pointSelected": "Điểm được chọn, chọn chuyển động hoặc nhánh.",
   "StairBuilder.branchApplyFirst": "Hãy áp dụng những thay đổi trước khi thành lập chi nhánh.",

@@ -61,6 +61,7 @@
   "StairBuilder.showSnapGuides": "নির্দেশাবলী দেখান",
   "StairBuilder.showSnapGuidesHint": "নিকটবর্তী গাইডকে হালকাভাবে দেখান এবং ভেঙে পড়া গাইডগুলি সবুজ দেখান। ভেঙে যাওয়া আলাদাভাবে নিয়ন্ত্রিত হয়।",
   "StairBuilder.snapRadius": "স্ন্যাপ দূরত্ব",
+  "StairBuilder.addExit": "প্রবেশপথ",
   "StairBuilder.branch": "এখানে শাখা তৈরি করুন",
   "StairBuilder.pointSelected": "পয়েন্ট নির্বাচন করুন, সরানো বা শাখা নির্বাচন করুন।",
   "StairBuilder.branchApplyFirst": "একটি শাখা শুরু করার আগে আপনার পরিবর্তনগুলি প্রয়োগ করুন।",

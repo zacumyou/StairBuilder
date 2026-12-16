@@ -61,6 +61,7 @@
   "StairBuilder.showSnapGuides": "Tampilkan pedoman",
   "StairBuilder.showSnapGuidesHint": "Tampilkan panduan dekat dengan lemah dan panduan yang rusak hijau.",
   "StairBuilder.snapRadius": "Jarak pengaitan",
+  "StairBuilder.addExit": "Tambah akses",
   "StairBuilder.branch": "Buat cabang di sini",
   "StairBuilder.pointSelected": "Pilih pindah atau cabang.",
   "StairBuilder.branchApplyFirst": "Lakukan perubahan sebelum memulai cabang.",

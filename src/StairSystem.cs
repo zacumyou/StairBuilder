@@ -51,7 +51,7 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
   else if(Ready&&Open&&HaveA&&Draft!=null&&(!appearanceView||MovingPoint>=0))
    StairGuide.Draw(World.GetOrCreateSystemManaged<Game.Rendering.OverlayRenderSystem>(),Draft,preview!=null,null);
   if(Ready&&Open)DrawInteraction();
-  if(Ready&&Open&&MovingPoint>=2&&Draft!=null&&Mod.Options.ShowSnapGuides&&snapGuide!=null)StairGuide.Snap(World.GetOrCreateSystemManaged<Game.Rendering.OverlayRenderSystem>(),snapGuide,Draft.Point(MovingPoint).y);
+  if(Ready&&Open&&(MovingPoint>=2||(branchPlacement&&MovingPoint==1))&&Draft!=null&&Mod.Options.ShowSnapGuides&&snapGuide!=null)StairGuide.Snap(World.GetOrCreateSystemManaged<Game.Rendering.OverlayRenderSystem>(),snapGuide,Draft.Point(MovingPoint).y);
  }
  internal string Guide {
   get{
@@ -173,6 +173,7 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
    case "point":if(Draft!=null&&int.TryParse(parts[1],out var p)&&p>=0&&p<Draft.Points.Count)SelectPoint(p);break;
    case "move":BeginPointMove(ActivePoint);break;
    case "branch":BeginBranch();break;
+   case "addExit":BeginDeckBranch();break;
    case "level":if(Draft!=null&&HaveA&&HaveB&&MovingPoint<0&&ActivePoint>0){Draft.LevelPoint(ActivePoint);Rebuild();}break;
    case "heightStep":
     if(parts.Length==2&&float.TryParse(parts[1],NumberStyles.Float,CultureInfo.InvariantCulture,out float step))Mod.Options.SetHeightStep(step);
@@ -250,36 +251,51 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
   if(GroupPlacement){CursorGroup(ground,click);return;}
   if(anchorPointMove){pointMoveOffset=Draft.Points[MovingPoint].Ground-ground;pointMoveOffset.y=0;anchorPointMove=false;}
   if(beforePointMove!=null&&!surfaceHit)ground+=pointMoveOffset;
-  snapGuide=PlacementSnap.Solve(Draft,branchPlacement?1:MovingPoint,ground,SnapDirections,SnapAlignment,RightAngle,Mod.Options.SnapRadius);
-  if(surfaceHit)snapGuide=null;else ground=snapGuide.Position;
+  bool projectedBranch=false;
+  if(branchPlacement){
+   PlacementSnap.Branch(branchGuide,branchOrigin,branchAxis,branchDeck!=null,ground,SnapDirections,RightAngle,Mod.Options.SnapRadius);
+   snapGuide=branchGuide.Lines.Count==0?null:branchGuide;
+   projectedBranch=(branchGuide.Position-ground).sqrMagnitude>.000001f;
+   ground=branchGuide.Position;
+  }else{
+   snapGuide=surfaceHit||MovingPoint<2?null:PlacementSnap.Solve(Draft,MovingPoint,ground,SnapDirections,SnapAlignment,RightAngle,Mod.Options.SnapRadius);
+   if(snapGuide!=null)ground=snapGuide.Position;
+  }
   float surfaceY=ground.y;
   var terrainData=World.GetOrCreateSystemManaged<Game.Simulation.TerrainSystem>().GetHeightData();
   ground.y=Game.Simulation.TerrainUtils.SampleHeight(ref terrainData,(Unity.Mathematics.float3)ground);
+  // A hit on an object at the old cursor position cannot supply the height at a different XZ.
+  if(projectedBranch){
+   surfaceY=ground.y;surfaceHit=false;
+
+  }
   var prior=Draft.Point(MovingPoint);
   if(heightReference!=0)placementHeight=heightReference==2?ground.y+requestedHeight:requestedHeight;
+  else if(branchPlacement&&!surfaceHit)placementHeight=branchDeck==null?(float?)(branchOrigin.y+surfaceOffset):null;
   else if((newStairPlacement||surfaceHit)&&HaveA)placementHeight=surfaceY+surfaceOffset;
-  Draft.Points[MovingPoint].AtHeight(ground,placementHeight??(surfaceY+PendingOffset));
+  Draft.Points[MovingPoint].AtHeight(ground,placementHeight??(surfaceY+(branchPlacement?surfaceOffset:PendingOffset)));
   if(MovingPoint>0&&Draft.Points[MovingPoint-1].Curved&&beforePointMove==null){var cp=Draft.Points[MovingPoint-1];if(curveGuidePoint.HasValue){CurveSpan.SetGuide(cp,Draft.Point(MovingPoint-1),curveGuidePoint.Value,Draft.Point(MovingPoint));}else{cp.HandleOut=(Draft.Point(MovingPoint)-Draft.Point(MovingPoint-1))/3;cp.HandleIn=-cp.HandleOut;}}
   bool changed=(Draft.Point(MovingPoint)-prior).sqrMagnitude>.0001f;
   if(branchPlacement&&branchParent!=null){
-   var edge=BranchPlan.EdgeStart(branchParent,branchOrigin,Draft.B);
-   var terrain=World.GetOrCreateSystemManaged<Game.Simulation.TerrainSystem>().GetHeightData();float y=Game.Simulation.TerrainUtils.SampleHeight(ref terrain,(Unity.Mathematics.float3)edge);
+   var side=branchDeck==null?Vector3.zero:BranchPlan.DeckSide(branchDeck,branchOrigin,Draft.B);
+   var edge=branchDeck==null?BranchPlan.EdgeStart(branchParent,branchOrigin,Draft.B):Vector3.Dot(side,deckRight-branchOrigin)>0?deckRight:deckLeft;
+   float y=Game.Simulation.TerrainUtils.SampleHeight(ref terrainData,(Unity.Mathematics.float3)edge);
    Draft.Points[0].Ground=new Vector3(edge.x,y,edge.z);Draft.Points[0].Offset=edge.y-y;
    var toTarget=Draft.B-branchOrigin;toTarget.y=0;var toEdge=edge-branchOrigin;toEdge.y=0;
-   if(toTarget.magnitude<=toEdge.magnitude+.6f){preview?.Dispose();preview=null;Status="branchSpace";return;}
+   if((branchDeck==null?toTarget.magnitude:Vector3.Dot(toTarget,side))<=toEdge.magnitude+.6f){preview?.Dispose();preview=null;Status="branchSpace";return;}
   }
   if(!HaveA){Draft.GroundB=ground;}
   if(click&&HaveA&&MovingPoint>0&&Draft.Points[MovingPoint-1].Curved&&beforePointMove==null&&!curveGuidePoint.HasValue){curveGuidePoint=Draft.Point(MovingPoint);PlayStairSound(1);Status="curveEndPoint";return;}
   if(click){
    PlayStairSound(HaveA?1:0);
    if(!HaveA){surfaceOffset=0;heightReference=0;placementHeight=Draft.A.y;Draft.Points[1].AtHeight(ground,placementHeight.Value);HaveA=true;ActivePoint=MovingPoint=1;Status="end";}
-   else {curveGuidePoint=null;newStairPlacement=false;DraggingPoint=false;HaveB=true;MovingPoint=-1;placementHeight=null;beforePointMove=null;pendingAddedPoint=null;branchPlacement=false;Status="adjust";}
+   else {curveGuidePoint=null;newStairPlacement=false;DraggingPoint=false;HaveB=true;MovingPoint=-1;placementHeight=null;beforePointMove=null;pendingAddedPoint=null;branchDeck=null;branchPlacement=false;Status="adjust";}
    Rebuild();
   }else if(changed&&HaveA&&UnityEngine.Time.unscaledTime>=nextPreview){nextPreview=UnityEngine.Time.unscaledTime+.08f;Rebuild();}
  }
  void Rebuild(){
  using(var perf=PerformanceLog.Begin("preview.rebuild",0,false)){try{
-  previewReady=false;supportCandidate=-1;
+  previewReady=false;ClearActionHover();
   if(Draft==null||!HaveA)return;
   if(aiMode&&aiPicked&&aiProposals.Count==0){preview?.Dispose();preview=null;Status=aiError;return;}
   // Keep the latest confirmed draft while drawing lightweight moving-point guides.
@@ -309,7 +325,7 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
   EndWidthDrag(true);ClearWidthHover();groupSource=null;selectCopyAfterPlacement=false;
   newStairPlacement=false;ResetAddedPointSnaps();
   appearanceView=false;
-  DraggingPoint=false;dragCandidate=-1;surfaceOffset=0;heightReference=0;ResetGizmo();placementHeight=null;DetailId=0;detailPressed=0;branchParent=null;branchPlacement=false;snapGuide=null;
+  DraggingPoint=false;dragCandidate=-1;surfaceOffset=0;heightReference=0;ResetGizmo();placementHeight=null;DetailId=0;detailPressed=0;branchParent=null;ClearActionHover();branchDeck=null;branchPlacement=false;snapGuide=null;
   if(Draft!=null&&Draft.Id>0&&visuals.TryGetValue(Draft.Id,out var original))original.Root.SetActive(true);
   preview?.Dispose();preview=null;Draft=null;HaveA=HaveB=false;MovingPoint=-1;Status="select";
   beforePointMove=null;pendingAddedPoint=null;editHistory.Clear();historyOwner=null;anchorPointMove=false;SelectedSupport=HoverSupport=HoverPoint=-1;HoverStairId=0;

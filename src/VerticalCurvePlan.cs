@@ -17,7 +17,9 @@ internal static class VerticalCurvePlan {
    if(style.Ramp||forceRamp){if(!forceRamp&&height/step>1f/12+.00001f){error="rampSlope";return false;}run.Ramp=true;}
    else if(Layout.Solve(step,height,style.Width,out int n,out float rise,out float tread,out error)){run.Steps=n;run.Rise=rise;run.Tread=tread;plan.Steps+=n;plan.Rise+=rise*n;plan.Tread+=tread*n;}
    else if(height/step<=.17f/.6f){run.Ramp=true;plan.Gentle=true;}
-   else return false;
+   else if(Layout.FitCompactFlight(step,height,style.Width,out n,out rise,out tread)){
+    run.Steps=n;run.Rise=rise;run.Tread=tread;plan.Steps+=n;plan.Rise+=rise*n;plan.Tread+=tread*n;
+   }else return false;
    plan.Runs.Add(run);
   }
   if(plan.Steps>0){plan.Rise/=plan.Steps;plan.Tread/=plan.Steps;}error="";return true;

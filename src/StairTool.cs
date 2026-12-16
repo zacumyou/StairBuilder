@@ -78,7 +78,7 @@ public partial class StairTool:ToolBaseSystem {
     if(click)s.ObserveAiSurface(normal);
     s.Cursor(point,s.DraggingPoint?Mouse.current.leftButton.wasReleasedThisFrame:click,surface);
    }else if(s.DraggingPoint&&Mouse.current.leftButton.wasReleasedThisFrame)s.AbortDrag();}
-   else if(s.AiMode&&Camera.main!=null){var p=Mouse.current.position.ReadValue();s.HoverAiLanding(Camera.main.ScreenPointToRay(new Vector3(p.x,p.y,0)));}
+   else if(s.AiMode&&Camera.main!=null){var p=Mouse.current.position.ReadValue();s.HoverAiLanding(Camera.main.ScreenPointToRay(new Vector3(p.x,p.y,0)),p);}
    else if(!s.AiMode&&Camera.main!=null){var p=Mouse.current.position.ReadValue();var ray=Camera.main.ScreenPointToRay(new Vector3(p.x,p.y,0));s.Hover(ray,p,click);if(click){if(s.BeginWidthDrag(ray))return default;s.Pick(ray);if(s.HoverPoint>=0)s.ArmPointDrag(s.HoverPoint);}}
   }catch(System.Exception e){s.Status=e is ImportedAssetException?"assets":"error";Mod.Log.Error(e,"Stair tool failed");}
   finally{if(s.CurvePrototypeActive)s.TickCurvePrototype();s.DrawGuide();}

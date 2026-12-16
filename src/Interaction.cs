@@ -24,13 +24,19 @@ public partial class StairSystem {
   float now=UnityEngine.Time.realtimeSinceStartup;
   if(!click && ReferenceEquals(lastHoverDraft,Draft) && now>=lastHoverScan){
    bool stationary=ray.origin==lastHoverRay.origin && ray.direction==lastHoverRay.direction && screen==lastHoverScreen;
-   if(now<nextHoverScan || (stationary && now-lastHoverScan<.25f))return;
+   if(now<nextHoverScan || (stationary && now-lastHoverScan<(actionHover.Pinned ? .25f : .2f)))return;
   }
   lastHoverDraft=Draft;lastHoverRay=ray;lastHoverScreen=screen;lastHoverScan=now;nextHoverScan=now+.04f;
  using(var perf=PerformanceLog.Begin("selection.hover",0,false)){try{
-  if(GizmoHeld){HoverSupport=HoverPoint=-1;HoverStairId=0;return;}
+  if(GizmoHeld){ClearActionHover();HoverSupport=HoverPoint=-1;HoverStairId=0;return;}
   HoverSupport=-1;
-  if(Draft!=null){if(preview!=null&&preview.Hit(ray,out float hit,out HoverSupport))UpdateSupportHover(ray.GetPoint(hit),HoverSupport);else if(UnityEngine.Time.realtimeSinceStartup-supportHoverTime>1.2f)supportCandidate=-1;HoverStairId=Draft.Id;}
+  Vector3? slabHit=null;bool top=false;
+  if(Draft!=null){
+   if(preview!=null&&preview.Hit(ray,out float hit,out HoverSupport,out var normal)){
+    slabHit=ray.GetPoint(hit);top=normal.y>.95f;
+   }
+   HoverStairId=Draft.Id;
+  }
   else{
    int old=HoverStairId;HoverStairId=0;float best=float.PositiveInfinity;
    foreach(var pair in visuals)if(pair.Value.Hit(ray,out float d,out int support)&&d<best){
@@ -42,6 +48,7 @@ public partial class StairSystem {
   HoverPoint=MovingPoint<0?PointUnderCursor(GuideStair,screen):-1;
   if(HoverPoint>=0)HoverSupport=-1;
   HoverWidth(screen);
+  UpdateActionHover(slabHit,top,screen,now,click);
  
  }catch{perf?.Fail();throw;}}
  }
@@ -60,10 +67,13 @@ public partial class StairSystem {
   SelectedSupport=-1;Rebuild();
  }
  bool branchPlacement;Stair branchParent;Vector3 branchOrigin;
+ int branchSourceIndex;
  internal bool CanBranch {
   get{
    if(Draft==null||Draft.Id<=0||!HaveA||!HaveB||MovingPoint>=0||GizmoHeld)return false;
-   var source=Stairs.Find(s=>s.Id==Draft.Id);
+   if(branchSourceIndex<0||branchSourceIndex>=Stairs.Count||Stairs[branchSourceIndex].Id!=Draft.Id)
+    branchSourceIndex=Stairs.FindIndex(s=>s.Id==Draft.Id);
+   var source=branchSourceIndex<0?null:Stairs[branchSourceIndex];
    return source!=null&&source.DeckColor==Draft.DeckColor&&source.RailColor==Draft.RailColor&&SameRoute(source,Draft)&&source.SuppressedSupports.SetEquals(Draft.SuppressedSupports);
   }
  }
@@ -72,11 +82,59 @@ public partial class StairSystem {
   selectedCurveHandle=selectedCurveSegment=-1;curveGuidePoint=null;
   heightReference=0;ActivePoint=index;SelectedSupport=HoverSupport=-1;Status="pointSelected";if(sound)PlayStairSound(5);
  }
- void BeginBranch(){
-  if(!CanBranch)return;
-  var parent=Draft.Copy();var origin=Draft.Point(ActivePoint);var branch=BranchPlan.Create(Draft,ActivePoint);
+ RoutePlan.Pad branchDeck,hoverDeck;
+ Vector3 deckRight,deckLeft,branchAxis;
+ readonly PlacementSnap.Result branchGuide=new PlacementSnap.Result();
+ Vector2 actionScreen;Vector3 hoverOrigin,hoverHit;Stair hoverOwner;
+ FloatingHover actionHover;
+ void ClearActionHover(){
+  actionHover=default;hoverOwner=supportOwner=null;hoverDeck=null;supportCandidate=-1;
+ }
+ void UpdateActionHover(Vector3? hit,bool top,Vector2 screen,float now,bool click){
+  if(click||!CanEditSegments||DraggingPoint||!previewReady){ClearActionHover();return;}
+  if(actionHover.Pinned){
+   var p=Camera.main.WorldToScreenPoint(hoverHit);
+   if(hoverOwner!=Draft||p.z<=0||(new Vector2(p.x,p.y)-actionScreen).sqrMagnitude>16)ClearActionHover();
+  }
+  bool eligible=hit.HasValue&&HoverPoint<0&&HoverSupport<0;
+  bool acquire=actionHover.Update(screen,now,Screen.height/1080f,eligible);
+  if(!actionHover.Pinned){hoverDeck=null;supportCandidate=-1;return;}
+  if(!acquire)return;
+  hoverOwner=Draft;hoverHit=hit.Value;actionScreen=screen;
+  supportCandidate=-1;
+  UpdateSupportHover(hoverHit,HoverSupport);
+  hoverDeck=top&&Draft.Id>0?BranchPlan.DeckAt(preview?.SupportRoute,hoverHit):null;
+  if(hoverDeck==null)return;
+  hoverOrigin=BranchPlan.DeckOrigin(hoverDeck,hit.Value,hoverDeck.Width);
+  var data=World.GetOrCreateSystemManaged<Game.Simulation.TerrainSystem>().GetHeightData();
+  if(!BranchPlan.Elevated(hoverOrigin,Game.Simulation.TerrainUtils.SampleHeight(ref data,(Unity.Mathematics.float3)hoverOrigin))){hoverDeck=null;return;}
+
+ }
+ internal string DeckAction=>Open&&CanEditSegments&&hoverDeck!=null&&hoverOwner==Draft?ActionAnchor(hoverHit,"addExit"):"";
+ void BeginDeckBranch(){
+  if(DeckAction.Length!=0)BeginBranch(hoverDeck.SupportId-100);
+ }
+ void BeginBranch(int segment=-1){
+  if(!CanBranch||!CanEditSegments)return;
+  RoutePlan.Pad deck=null;
+  if(segment>=0){
+   if(!RoutePlan.Build(Draft,out var plan,out _))return;
+   deck=BranchPlan.Deck(plan,segment);
+   if(deck==null||BranchPlan.DeckAt(plan,hoverHit)!=deck)return;
+  }
+  var parent=Draft.Copy();
+  var origin=deck==null?Draft.Point(ActivePoint):hoverOrigin;
+  var branch=BranchPlan.Create(Draft,deck==null?ActivePoint:segment);
+  if(deck!=null){
+   var right=Vector3.Cross(Vector3.up,deck.Forward);
+   deckRight=BranchPlan.EdgeStart(Draft,origin,origin+right);
+   deckLeft=BranchPlan.EdgeStart(Draft,origin,origin-right);
+   branch.Width=deck.Width;
+   foreach(var point in branch.Points)point.AtHeight(origin,origin.y);
+  }
+  branchAxis=PlacementSnap.BranchAxis(Draft,ActivePoint,deck);
   Cancel();Draft=branch;Width=branch.Width;HaveA=true;HaveB=false;ActivePoint=MovingPoint=1;
-  surfaceOffset=0;heightReference=0;placementHeight=origin.y;branchPlacement=true;branchParent=parent;branchOrigin=origin;Status="branchEnd";Activate();
+  surfaceOffset=0;heightReference=0;branchDeck=deck;placementHeight=deck==null?(float?)origin.y:null;branchPlacement=true;branchParent=parent;branchOrigin=origin;Status="branchEnd";Activate();
  }
  void BeginPointMove(int index){
   if(Draft==null||!HaveA||!HaveB||GizmoHeld||index<0||index>=Draft.Points.Count)return;

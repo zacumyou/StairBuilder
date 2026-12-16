@@ -61,6 +61,7 @@
   "StairBuilder.showSnapGuides": "Показывать руководящие принципы",
   "StairBuilder.showSnapGuidesHint": "Показать близлежащим гидам слабо, а разорванным гидам зелено.",
   "StairBuilder.snapRadius": "Дальность привязки",
+  "StairBuilder.addExit": "Добавить вход",
   "StairBuilder.branch": "Создать ответвление",
   "StairBuilder.pointSelected": "Выберите пункт, перемещение или разветвление.",
   "StairBuilder.branchApplyFirst": "Применить свои изменения, прежде чем открыть филиал.",

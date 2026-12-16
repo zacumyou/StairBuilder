@@ -7,6 +7,32 @@ internal static class BranchPlan {
   var origin=source.Points[point].Copy();origin.Width=0;origin.Curved=false;origin.ForceRamp=false;origin.VerticalOut=origin.VerticalIn=0;origin.HandleOut=origin.HandleIn=Vector3.zero;
   return new Stair{Width=RoutePlan.Build(source,out var route,out _)?route.NodeWidths[point]:source.Width,Style=source.Style,Solid=source.Solid,Railing=source.Railing,DeckColor=source.DeckColor,RailColor=source.RailColor,Ramp=source.Ramp,AutoLandings=true,Points=new List<StairPoint>{origin.Copy(),origin.Copy()}};
  }
+ internal static RoutePlan.Pad Deck(RoutePlan plan,int segment){
+  if(segment<0||segment>=31||(plan.BranchSegments&(1<<segment))==0)return null;
+  foreach(var pad in plan.Pads)if(pad.SupportId==100+segment)return pad;
+  return null;
+ }
+ // Reuse the nearest visible mesh hit. Ignore rails, undersides and tapered edges outside the slab.
+ internal static RoutePlan.Pad DeckAt(RoutePlan plan,Vector3 hit){
+  if(plan==null||plan.BranchSegments==0)return null;
+  foreach(var pad in plan.Pads){
+   int i=pad.SupportId-100;
+   if(i<0||i>=31||(plan.BranchSegments&(1<<i))==0)continue;
+   var d=hit-pad.Center;float along=Vector3.Dot(d,pad.Forward);
+   if(Mathf.Abs(d.y)<=.09f&&Mathf.Abs(along)<=pad.Length*.5f&&Mathf.Abs(Vector3.Cross(d,pad.Forward).y)<=pad.WidthAt(along)*.5f)return pad;
+  }
+  return null;
+ }
+ internal static bool Elevated(Vector3 anchor,float ground)=>anchor.y-ground>.3f;
+ internal static Vector3 DeckSide(RoutePlan.Pad deck,Vector3 origin,Vector3 target){
+  var side=Vector3.Cross(Vector3.up,deck.Forward);
+  return Vector3.Dot(target-origin,side)<0?-side:side;
+ }
+ internal static Vector3 DeckOrigin(RoutePlan.Pad deck,Vector3 target,float width){
+  float limit=Mathf.Max(0,(deck.Length-width)*.5f);
+  float distance=Vector3.Dot(target-deck.Center,deck.Forward);
+  return deck.Center+deck.Forward*Mathf.Clamp(distance,-limit,limit);
+ }
  internal static Vector3 EdgeStart(Stair parent,Vector3 origin,Vector3 target){
   var direction=target-origin;direction.y=0;if(direction.sqrMagnitude<.0001f||!RoutePlan.Build(parent,out var plan,out _))return origin;direction.Normalize();
   // Follow the ray through the union of existing flat pads; never add geometry.

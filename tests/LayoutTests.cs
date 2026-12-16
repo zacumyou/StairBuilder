@@ -5,7 +5,28 @@ class Tests {
  static int checks;
  static void Check(bool condition,string label){checks++;if(!condition)throw new Exception(label);}
  static void Main(string[] args){
+  foreach(float scale in new[]{.75f,1f,1.5f,2f}){
+   var pin=new FloatingHover();
+   Check(!pin.Update(Vector2.zero,0,scale,true)&&!pin.Update(Vector2.zero,.19f,scale,true),"no transient toolbar");
+   Check(pin.Update(Vector2.zero,.21f,scale,true),"dwell");
+   for(int k=1;k<=30;k++)Check(!pin.Update(new Vector2(k*.65f,k)*scale,.21f+k*.05f,scale,k%2==0)&&pin.Pinned,"slow approach over gap");
+   Check(!pin.Update(Vector2.right*scale*60,2,scale,true)&&pin.Update(Vector2.right*scale*60,2.22f,scale,true),"switch after dwell");
+   Check(!pin.Update(Vector2.right*scale*220,3,scale,false)&&!pin.Pinned,"leave target");
+   Check(!pin.Update(Vector2.zero,4,scale,false)&&!pin.Update(Vector2.zero,4.3f,scale,false)&&!pin.Pinned,"no hit");
+  }
   if(Array.IndexOf(args,"--wide-access")>=0){WideAccessSimulation.Run();return;}
+  foreach(float width in new[]{1f,2f,6f,8f})
+   foreach(float height in new[]{2f,3.4f,5f,8f})
+    foreach(float run in new[]{3f,6f,10f,16f})
+     foreach(bool allowRest in new[]{false,true}){
+      var bridge=new Stair{Width=width,AutoLandings=allowRest,GroundB=new Vector3(0,height,run+width/2)};
+      bridge.Points.Add(new StairPoint{Ground=new Vector3(24,height,run+width/2)});
+      bridge.Points.Add(new StairPoint{Ground=new Vector3(24,0,0)});
+      Check(RoutePlan.Build(bridge,out var route,out var reason),"compact footbridge "+reason);
+      Check(WalkingPlan.Build(route,width).Areas.Count>0,"compact footbridge walking areas");
+      foreach(var flight in route.Runs)
+       if(!flight.Ramp)Check(Math.Abs(flight.Steps*flight.Rise-(flight.B.y-flight.A.y))<.001f,"compact flight endpoints");
+     }
   AutoBridgeTests.Run();AutoWallTests.Run(); RailwayTests.Run();
   foreach(int width in new[]{1,2,3,4}){
    Check(Layout.Solve(3.6f,2.04f,width,out int n,out float h,out float d,out _),"standard flight");
@@ -54,7 +75,7 @@ class Tests {
    var shortWalk=WalkingPlan.Build(extendedFlat,width);
    Check(shortWalk.Areas.Exists(a=>Math.Abs(a.B.z-(15+flatLength))<.001f&&Math.Abs(a.B.y-(5+WalkProfile.Clearance))<.0001f),"walking corridor reaches short extension endpoint");
   }
-  var shortRoute=new Stair{GroundB=new Vector3(0,3.4f,2)};Check(!RoutePlan.Build(shortRoute,out plan,out _),"too short for rise and landing");
+  var shortRoute=new Stair{GroundB=new Vector3(0,3.4f,2)};Check(RoutePlan.Build(shortRoute,out plan,out _)&&plan.Runs.Count==1&&plan.Pads.Count==0,"compact stair without intermediate rest");
   var gesture=new BulldozerGesture();Check(gesture.Step(1,true,true,true,false,false,out int remove)&&remove==-1,"bulldozer captures press");Check(gesture.Step(1,true,false,false,true,true,out remove)&&remove==1,"bulldozer releases same target");
   gesture.Step(1,true,true,true,false,false,out remove);gesture.Step(2,true,false,false,true,true,out remove);Check(remove==-1,"drag to another stair cancels deletion");
   Check(!gesture.Step(1,true,true,true,false,true,out remove),"respect another tool capture");
@@ -159,6 +180,75 @@ class Tests {
   guideSnap=PlacementSnap.Solve(aligned,3,new Vector3(.2f,7,10.2f),false,true,false,.75f);
   Check((guideSnap.Position-new Vector3(0,7,10)).sqrMagnitude<.0001f&&guideSnap.Lines.FindAll(l=>l.Active).Count==2,"alignment intersection across previous points");
   var parent=new Stair{GroundA=new Vector3(0,5,-12),GroundB=new Vector3(0,5,0)};parent.Id=99;parent.Points.Add(new StairPoint{Ground=new Vector3(0,5,12)});
+  var median=new Stair{Id=102,GroundA=new Vector3(-14,5,0),GroundB=new Vector3(14,5,0),Width=2};
+  Check(RoutePlan.Build(median,out var medianPlan,out _)&&medianPlan.BranchSegments==1,"level deck accepts access");
+  var deck=BranchPlan.Deck(medianPlan,0);
+  {
+   var result=new PlacementSnap.Result();
+   for(int angle=0;angle<360;angle+=5){
+    float rad=angle*Mathf.Deg2Rad;
+    var axis=new Vector3(Mathf.Cos(rad),0,Mathf.Sin(rad));
+    var normal=Vector3.Cross(Vector3.up,axis);
+    var center=new Vector3(1200,8,-2400);
+    var bridge=new Stair{Id=71,GroundA=center-axis*14,GroundB=center+axis*14,Width=2};
+    Check(RoutePlan.Build(bridge,out var route,out _),"rotated parent");
+    var slab=BranchPlan.Deck(route,0);
+    var basis=PlacementSnap.BranchAxis(bridge,0,slab);
+    foreach(int sign in new[]{-1,1}){
+     var foot=center+normal*(sign*11)-Vector3.up*5;
+     var raw=foot+axis*6;
+     PlacementSnap.Branch(result,center,basis,true,raw,true,true,.75f);
+     Check((result.Position-foot).magnitude<.002f&&result.Position.y==raw.y&&result.Lines.Count==1&&result.Lines[0].Active,"locked branch");
+     var start=BranchPlan.EdgeStart(bridge,center,center+BranchPlan.DeckSide(slab,center,result.Position));
+     Check(Mathf.Abs(Vector3.Dot(result.Position-start,basis))<.002f,"perpendicular at attachment");
+     var child=new Stair{Id=72,GroundA=start,GroundB=result.Position,Width=2};
+     Check(BranchPlan.ContactMask(child,new[]{bridge})==1&&RoutePlan.Build(child,out var snappedPlan,out _)&&WalkingPlan.BuildConnected(snappedPlan,child,1).Areas.Count>0,"snapped walk");
+     PlacementSnap.Branch(result,center,basis,true,raw,true,false,.75f);
+     Check(result.Position==raw&&result.Lines.Count==0,"outside snap radius");
+     PlacementSnap.Branch(result,center,basis,true,foot+axis*.5f,true,false,.75f);
+     Check((result.Position-foot).magnitude<.002f&&result.Lines[0].Active,"soft snap");
+     PlacementSnap.Branch(result,center,basis,true,raw,false,false,.75f);
+     Check(result.Position==raw&&result.Lines.Count==0,"disabled");
+     PlacementSnap.Branch(result,center,PlacementSnap.BranchAxis(bridge,1,null),false,center+axis*10+normal,true,true,.75f);
+     Check((result.Position-center-axis*10).magnitude<.002f,"point continuation");
+    }
+   }
+   var watch=System.Diagnostics.Stopwatch.StartNew();
+   long allocated=GC.GetAllocatedBytesForCurrentThread();
+   for(int n=0;n<100000;n++)PlacementSnap.Branch(result,deck.Center,deck.Forward,true,new Vector3(n%7,0,10),true,true,.75f);
+   allocated=GC.GetAllocatedBytesForCurrentThread()-allocated;
+   Console.WriteLine($"Branch snap 100k {watch.Elapsed.TotalMilliseconds:F2} ms {allocated} bytes");
+  }
+  Check(BranchPlan.DeckAt(medianPlan,new Vector3(0,5,1.1f))==null&&BranchPlan.DeckAt(medianPlan,new Vector3(0,4.8f,0))==null,"outside and underside");
+  Check(!BranchPlan.Elevated(deck.Center,5)&&BranchPlan.Elevated(deck.Center,0),"ground filter");
+  var taperedDeck=new RoutePlan.Pad{SupportId=100,Length=10,Width=4,WidthDelta=4,Forward=Vector3.right};
+  var taperPlan=new RoutePlan{BranchSegments=1};taperPlan.Pads.Add(taperedDeck);
+  Check(BranchPlan.DeckAt(taperPlan,new Vector3(-4,0,2))==null&&BranchPlan.DeckAt(taperPlan,new Vector3(4,0,2))==taperedDeck,"tapered hit");
+  var hoverTimer=System.Diagnostics.Stopwatch.StartNew();
+  long hoverBytes=System.GC.GetAllocatedBytesForCurrentThread();
+  int foundDecks=0;
+  for(int j=0;j<100000;j++)if(BranchPlan.DeckAt(medianPlan,new Vector3(j%25-12,5,0))!=null)foundDecks++;
+  hoverBytes=System.GC.GetAllocatedBytesForCurrentThread()-hoverBytes;
+  System.Console.WriteLine($"100k deck hits {foundDecks} in {hoverTimer.Elapsed.TotalMilliseconds:F2}ms, {hoverBytes} allocated bytes");
+  Check(foundDecks==100000,"hover hits");
+  var exits=new System.Collections.Generic.List<Stair>();
+  foreach(float x in new[]{-7f,0f,7f})foreach(int side in new[]{-1,1}){
+   var target=new Vector3(x+2,0,side*10);
+   var hover=new Vector3(x,5,.45f);var anchor=BranchPlan.DeckOrigin(BranchPlan.DeckAt(medianPlan,hover),hover,2);
+   var exit=BranchPlan.Create(median,0);
+   exit.Id=200+exits.Count;
+   exit.GroundA=BranchPlan.EdgeStart(median,anchor,anchor+BranchPlan.DeckSide(deck,anchor,target));
+   Check(Mathf.Abs(exit.A.x-x)<.001f&&exit.A.z*side>.99f,"fixed opening on chosen side");
+   exit.GroundB=target;
+   Check(BranchPlan.ContactMask(exit,new[]{median})==1,"median exit connects only at deck");
+   Check(RoutePlan.Build(exit,out var exitPlan,out _)&&WalkingPlan.BuildConnected(exitPlan,exit,1).Areas.Count>0,"exit walk");
+   exits.Add(exit);
+  }
+  Check(BranchPlan.JunctionPads(median,exits).Count==6,"six independent access openings");
+  exits.RemoveAt(2);
+  Check(BranchPlan.JunctionPads(median,exits).Count==5,"remove one access");
+  median.OffsetB=2;
+  Check(RoutePlan.Build(median,out var slope,out _)&&slope.BranchSegments==0,"changed deck clears access mask");
   var branch=BranchPlan.Create(parent,1);branch.Points[1].Ground=new Vector3(12,0,0);
   Check(branch.Id==0&&branch.A==parent.Point(1)&&branch.Points[0]!=parent.Points[1],"branch owns new data and exact elevated origin");
   Check(branch.Points.Count==2&&branch.B==new Vector3(12,0,0),"branch contains only selected origin and user endpoint");
@@ -211,7 +301,7 @@ class Tests {
   Check(WalkingPlan.Build(gentlePlan,2).Areas.Count>0,"shallow surface has walking geometry");
   gentleRoute.GroundB=new Vector3(0,.05f,4);Check(RoutePlan.Build(gentleRoute,out gentlePlan,out _)&&gentlePlan.Gentle,"small positive rise allowed as slope");
   gentleRoute.GroundB=new Vector3(0,0,4);Check(RoutePlan.Build(gentleRoute,out gentlePlan,out _)&&!gentlePlan.Gentle&&gentlePlan.Runs.Count==0,"flat remains flat without warning");
-  gentleRoute.GroundB=new Vector3(0,8,1);Check(!RoutePlan.Build(gentleRoute,out _,out _),"steep flight still rejected");
+  gentleRoute.GroundB=new Vector3(0,8,1);Check(RoutePlan.Build(gentleRoute,out var steepPlan,out _)&&steepPlan.Steps>0,"steep compact flight");
   var rampRoute=new Stair{Ramp=true,GroundB=new Vector3(0,1,20)};
   Check(RoutePlan.Build(rampRoute,out var rampPlan,out _)&&rampPlan.Runs.Count==3&&rampPlan.Pads.Count==2,"ramp continuous runs and automatic rests");
   Check(rampPlan.Runs.TrueForAll(x=>x.Ramp&&x.Steps==0),"ramp never generates steps");
@@ -221,4 +311,3 @@ class Tests {
   Console.WriteLine("PASS "+checks+" layout, endpoint, post-spacing and draft-isolation checks");
  }
 }
-

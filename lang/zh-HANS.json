@@ -61,6 +61,7 @@
   "StairBuilder.showSnapGuides": "显示辅助线",
   "StairBuilder.showSnapGuidesHint": "附近的辅助线以淡色显示，已吸附的辅助线以绿色显示。吸附开关单独控制。",
   "StairBuilder.snapRadius": "吸附距离",
+  "StairBuilder.addExit": "添加出入口",
   "StairBuilder.branch": "从此处分支",
   "StairBuilder.pointSelected": "已选中控制点。请选择移动或分支。",
   "StairBuilder.branchApplyFirst": "请先应用更改，再创建分支。",

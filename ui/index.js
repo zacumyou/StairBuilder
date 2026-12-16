@@ -1,3 +1,4 @@
+import forkIcon from './icons/fork.svg';
 import collapseRow from './icons/collapseRow.svg';
 import paste from './icons/paste.svg';
 import expandRow from './icons/expandRow.svg';
@@ -89,7 +90,7 @@ import networkIcon from './icons/network.svg';
 
 const h=(type,props,...children)=>React.createElement(type,props&&props.className?{...props,className:props.className.split(' ').map(x=>styles[x]||x).join(' ')}:props,...children);
 
-const defaults={loadingAnchor:'',preparing:false,autoBridge:'',curveEditing:'',curvePrototype:'',panelPosition:'',canUndo:false,canRedo:false,supportAction:'',pointAction:'',floatingActions:'',templateLength:0,templateDate:'',templateTest:'',templates:'',canStoreTemplate:false,groupPlacement:false,widthHandle:'',open:false,haveA:false,ready:false,draft:false,canCommit:false,editing:false,minWidth:2,maxWidth:2,selectedWidth:2,detailEndWidth:2,width:2,point:0,pointCount:2,selectedOffset:0,moving:-1,count:0,offsetA:0,offsetB:0,status:'select',connection:'',guide:'',dimensions:'',snapDirections:true,snapAlignment:true,showSnapGuides:true,heightStep:1,ramp:false,forcedRampSegments:0,hasPointSettings:false,canEditSegments:false,style:0,rightAngle:false,guideId:0,guideCount:0,hoverPoint:-1,selectedSupport:-1,hiddenSupports:0,canBranch:false,detailId:0,detailWidth:2,snapObjects:false,snapNetworks:false,absoluteHeight:false,worldHeight:0,groundHeight:0,gentle:false,solid:false,railing:-1,deckColor:-1,railColor:-1};
+const defaults={loadingAnchor:'',preparing:false,autoBridge:'',curveEditing:'',curvePrototype:'',panelPosition:'',canUndo:false,canRedo:false,supportAction:'',pointAction:'',floatingActions:'',templateLength:0,templateDate:'',templateTest:'',templates:'',canStoreTemplate:false,groupPlacement:false,widthHandle:'',open:false,haveA:false,ready:false,draft:false,canCommit:false,editing:false,minWidth:2,maxWidth:2,selectedWidth:2,detailEndWidth:2,width:2,point:0,pointCount:2,selectedOffset:0,moving:-1,count:0,offsetA:0,offsetB:0,status:'select',connection:'',guide:'',dimensions:'',snapDirections:true,snapAlignment:true,showSnapGuides:true,heightStep:1,ramp:false,deckAction:'',forcedRampSegments:0,hasPointSettings:false,canEditSegments:false,style:0,rightAngle:false,guideId:0,guideCount:0,hoverPoint:-1,selectedSupport:-1,hiddenSupports:0,canBranch:false,detailId:0,detailWidth:2,snapObjects:false,snapNetworks:false,absoluteHeight:false,worldHeight:0,groundHeight:0,gentle:false,solid:false,railing:-1,deckColor:-1,railColor:-1};
 
 const bindings=Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,bindValue('StairBuilder',k,v)]));
 
@@ -132,7 +133,7 @@ function AutoBridgeControls({raw,t}){const a=JSON.parse(raw||'{}');if(!a.active)
 }
 function Menu(){const ready=useValue(bindings.ready),open=useValue(bindings.open);return ready?h(Tooltip,{tooltip:'Stair Builder'},h(FloatingButton,{src:icon,tinted:false,selected:open,onSelect:()=>send('toggle')})):null;}
 
-const icons={paste,collapseRow,expandRow,ai:aiSparkles,undo:undoIcon,redo:redoIcon,saveTemplate:saveTemplateIcon,overwrite:overwriteIcon,zero:zeroIcon,edit:editIcon,rotateLeft:rotateLeftIcon,rotateRight:rotateRightIcon,copy:copyIcon,library:libraryIcon,directions:directionIcon,alignment:alignmentIcon,surface:surfaceIcon,network:networkIcon,guides:guidesIcon,close:closeIcon,plus:plusIcon,minus:minusIcon,check:checkIcon,move:moveIcon,trash:trashIcon,start:startIcon,end:endIcon,stairs:stairsIcon,info:infoIcon,width:widthIcon,height:heightIcon,rightAngle:rightAngleIcon,support:supportIcon};
+const icons={fork:forkIcon,paste,collapseRow,expandRow,ai:aiSparkles,undo:undoIcon,redo:redoIcon,saveTemplate:saveTemplateIcon,overwrite:overwriteIcon,zero:zeroIcon,edit:editIcon,rotateLeft:rotateLeftIcon,rotateRight:rotateRightIcon,copy:copyIcon,library:libraryIcon,directions:directionIcon,alignment:alignmentIcon,surface:surfaceIcon,network:networkIcon,guides:guidesIcon,close:closeIcon,plus:plusIcon,minus:minusIcon,check:checkIcon,move:moveIcon,trash:trashIcon,start:startIcon,end:endIcon,stairs:stairsIcon,info:infoIcon,width:widthIcon,height:heightIcon,rightAngle:rightAngleIcon,support:supportIcon};
 
 const glyph=name=>h('img',{className:'icon',src:icons[name],alt:'','aria-hidden':true});
 
@@ -271,7 +272,8 @@ function RoutePointList({s,t,children}){
   const forced=(s.forcedRampSegments&(1<<i))!==0;
   const mode=(label,value)=>h('button',{className:'segment'+(forced===value?' selected':''),'aria-pressed':forced===value,
    disabled:!s.canEditSegments,onClick:()=>{if(forced!==value)send('segmentRamp:'+i+':'+Number(value));}},t(label));
-  return [point,h('div',{key:'segment'+i,className:'routeSegment'},h('div',{className:'segments',role:'group',
+  return [point,h('div',{key:'segment'+i,className:'routeSegment'},
+   h('div',{className:'segments',role:'group',
    'aria-label':pointName(i)+' → '+pointName(i+1)},mode(s.ramp?'ramp':'stairs',false),mode(s.ramp?'forceRamp':'ramp',true)))];
  }).flat();
  return h(Scrollable,{className:'points',vertical:true,trackVisibility:'scrollable',style:{height:height+'rem'}},
@@ -307,7 +309,7 @@ function App(){
  const [tab,setTab]=React.useState('layout');
  const [libraryOpen,setLibraryOpen]=React.useState(false);
  const [saveOpen,setSaveOpen]=React.useState(false);
- const bar=React.useRef(null),popover=React.useRef(null),pointBox=React.useRef(null),supportBox=React.useRef(null),loadingBox=React.useRef(null);
+ const heldRow=React.useRef(null),bar=React.useRef(null),popover=React.useRef(null),pointBox=React.useRef(null),supportBox=React.useRef(null),loadingBox=React.useRef(null);
  const waypoints=React.useRef(null),curveHandles=React.useRef(null),widthGrip=React.useRef(null);
  const layoutExtras=React.useCallback(()=>{
   const nodes=[pointBox.current,supportBox.current,loadingBox.current].filter(Boolean);
@@ -321,7 +323,9 @@ function App(){
   const placements=nodes.map(node=>{
    const r=node.getBoundingClientRect(),style=node.style;
    const left=r.left-(parseFloat(style.marginLeft)||0),top=r.top-(parseFloat(style.marginTop)||0);
-   const next=placeFloating({left,top,width:r.width,height:r.height},occupied,viewport);
+   // A width grip disappears when the pointer enters the UI. Keep the clicked row in place.
+   const hold=heldRow.current===node&&r.left>=0&&r.top>=0&&r.right<=viewport[0]&&r.bottom<=viewport[1];
+   const next=hold?r:placeFloating({left,top,width:r.width,height:r.height},occupied,viewport);
    if(next)occupied.push(next);
    return [style,next?(next.left-left)+'px':'',next?(next.top-top)+'px':'',next?'':'hidden'];
   });
@@ -368,12 +372,21 @@ function App(){
 
  const iconButton=(label,command,name,disabled=false)=>h('button',{className:'button iconButton'+(disabled?' disabledAction':''),disabled,'aria-disabled':disabled,onClick:()=>{if(!disabled)send(command);},'aria-label':label,title:label,style:undefined},glyph(name));
 
- const pointButton=(value,boxRef)=>{
+ const pointButton=(value,boxRef,withSupport=false)=>{
   const parts=value.split(','),command=parts[2];if(parts.length!==3)return null;
-  const end=command==='addPoint',scale=viewport[2],size=(end&&s.pointCount>2?87:48)*scale;
-  return h('div',{ref:boxRef,className:'pointFloating',style:{left:Math.max(8,Math.min(viewport[0]-size-8,Number(parts[0])*viewport[0]/100+28*scale))+'px',top:Math.max(8,Math.min(viewport[1]-48*scale-8,Number(parts[1])*viewport[1]/100-24*scale))+'px'}},h(Tooltip,{tooltip:t(command)},h('button',{className:'objectAction'+(command==='deleteSupport'?' danger':''),disabled:end&&s.pointCount>=32,onClick:()=>send(command),'aria-label':t(command)},glyph(command==='deleteSupport'?'trash':command==='addSupport'?'support':'plus'))),end&&s.pointCount>2?h(Tooltip,{tooltip:t('deleteEndPoint')},h('button',{className:'objectAction danger',onClick:()=>send('undoPoint'),'aria-label':t('deleteEndPoint')},glyph('trash'))):null);
+  const fork=command==='addExit',end=command==='addPoint',hover=fork||command==='addSupport';
+  const scale=viewport[2],size=(withSupport||(end&&s.pointCount>2)?87:48)*scale;
+  const action=(label,cmd,icon,disabled=false,danger=false)=>h(Tooltip,{tooltip:t(label)},h('button',{className:'objectAction'+(danger?' danger':''),disabled,onClick:()=>send(cmd),'aria-label':t(label)},glyph(icon)));
+  const left=Number(parts[0])*viewport[0]/100+(hover?-size/2:28*scale);
+  const top=Number(parts[1])*viewport[1]/100-(hover?54:24)*scale;
+  return h('div',{ref:boxRef,className:hover?'pointFloating hoverActions':'pointFloating',onMouseEnter:e=>{heldRow.current=e.currentTarget;},onMouseLeave:()=>{heldRow.current=null;},style:{
+   left:Math.max(8,Math.min(viewport[0]-size-8,left))+'px',
+   top:Math.max(8,Math.min(viewport[1]-48*scale-8,top))+'px'}},
+   action(command,command,fork?'fork':command==='deleteSupport'?'trash':command==='addSupport'?'support':'plus',end&&s.pointCount>=32,command==='deleteSupport'),
+   withSupport?action('addSupport','addSupport','support'):end&&s.pointCount>2?action('deleteEndPoint','undoPoint','trash',false,true):null);
  };
- const pointFloating=pointButton(s.pointAction,pointBox),supportFloating=pointButton(s.supportAction,supportBox);
+ const pointFloating=pointButton(s.pointAction,pointBox);
+ const supportFloating=pointButton(s.deckAction||s.supportAction,supportBox,!!(s.deckAction&&s.supportAction));
  const anchor=s.floatingActions.split(',').map(Number);
  const actionPosition=floatingPosition(anchor,viewport,saveOpen);
  const floating=actionPosition?h('div',{ref:bar,className:'objectActions',style:actionPosition},

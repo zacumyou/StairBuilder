@@ -61,6 +61,7 @@
   "StairBuilder.showSnapGuides": "Anzeigen von Richtlinien",
   "StairBuilder.showSnapGuidesHint": "Schnappungen werden separat gesteuert.",
   "StairBuilder.snapRadius": "Einrastabstand",
+  "StairBuilder.addExit": "Zugang",
   "StairBuilder.branch": "Hier abzweigen",
   "StairBuilder.pointSelected": "Punkt ausgewählt.",
   "StairBuilder.branchApplyFirst": "Bevor Sie eine Zweigniederlassung gründen, wenden Sie Ihre Änderungen an.",

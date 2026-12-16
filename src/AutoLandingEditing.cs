@@ -3,15 +3,23 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 namespace StairBuilder {
 public partial class StairSystem {
- float aiLandingHoverUntil;int aiLandingHover=-1,aiLandingDrag=-1;Stair aiLandingBefore,aiLandingCandidate;RoutePlan aiLandingGuide;Vector3 aiLandingAxis,aiLandingOrigin;Plane aiLandingPlane;float aiLandingDistance;
+ Vector3 landingCamera;Quaternion landingRotation;float nextLandingScan;
+ FloatingHover landingHover;int aiLandingHover=-1,aiLandingDrag=-1;Stair aiLandingBefore,aiLandingCandidate;RoutePlan aiLandingGuide;Vector3 aiLandingAxis,aiLandingOrigin;Plane aiLandingPlane;float aiLandingDistance;
  object AiLandingControl {
   get {int i=aiLandingDrag>=0?aiLandingDrag:aiLandingHover;var s=aiLandingCandidate??Draft;
    if(!aiMode||!aiWall||AiLoading||!WallLandingEdit.Describe(s,i,out var center,out _,out _)||Camera.main==null)return null;
    var p=Camera.main.WorldToViewportPoint(center);return p.z>0?new{i,x=p.x*100,y=(1-p.y)*100,dragging=aiLandingDrag>=0}:null;
   }
  }
- internal void HoverAiLanding(Ray ray){
-  if(!aiWall||!aiMode||!aiPicked||AiLoading||aiDrag>=0||aiLandingDrag>=0||!aiRouteValid){aiLandingHover=-1;return;}
+ internal void HoverAiLanding(Ray ray,Vector2 screen){
+  if(!aiWall||!aiMode||!aiPicked||AiLoading||aiDrag>=0||aiLandingDrag>=0||!aiRouteValid){landingHover=default;aiLandingHover=-1;return;}
+  float now=UnityEngine.Time.unscaledTime;
+  if(now<nextLandingScan)return;
+  nextLandingScan=now+.04f;
+  var camera=Camera.main.transform;
+  if(landingCamera!=camera.position||landingRotation!=camera.rotation){
+   landingCamera=camera.position;landingRotation=camera.rotation;landingHover=default;aiLandingHover=-1;
+  }
   float best=float.PositiveInfinity;int selected=-1;
   for(int i=1;i+2<Draft.Points.Count;i++){
    if(!WallLandingEdit.Describe(Draft,i,out var center,out var along,out var across))continue;
@@ -19,7 +27,9 @@ public partial class StairSystem {
    var delta=ray.GetPoint(d)-center;float span=(Draft.Point(i+1)-Draft.Point(i)).magnitude;
    if(Mathf.Abs(Vector3.Dot(delta,along))>Draft.Width*.5f+.2f||Mathf.Abs(Vector3.Dot(delta,across))>(span+Draft.Width)*.5f+.2f)continue;
    best=d;selected=i;
-  }if(selected>=0){aiLandingHover=selected;aiLandingHoverUntil=UnityEngine.Time.unscaledTime+.3f;}else if(UnityEngine.Time.unscaledTime>aiLandingHoverUntil)aiLandingHover=-1;
+  }
+  if(landingHover.Update(screen,now,Screen.height/1080f,selected>=0))aiLandingHover=selected;
+  else if(!landingHover.Pinned)aiLandingHover=-1;
  }
  bool LandingCommand(string command){
   if(aiLandingDrag>=0){if(command=="cancel")FinishLanding(true);return true;}

@@ -61,6 +61,7 @@
   "StairBuilder.showSnapGuides": "إظهار الإرشادات",
   "StairBuilder.showSnapGuidesHint": "أظهروا القيادة القريبة ضعفاً والقيادة المكسورة خضراء.",
   "StairBuilder.snapRadius": "مسافة المحاذاة",
+  "StairBuilder.addExit": "مدخل جديد",
   "StairBuilder.branch": "إنشاء فرع هنا",
   "StairBuilder.pointSelected": "نقطة مختارة، اختر تحرك أو فرع",
   "StairBuilder.branchApplyFirst": "تطبق التغييرات التي قمت بها قبل أن تبدأ فرع.",

@@ -61,6 +61,7 @@
   "StairBuilder.showSnapGuides": "Show guidelines",
   "StairBuilder.showSnapGuidesHint": "Show nearby guides faintly and snapped guides green. Snapping is controlled separately.",
   "StairBuilder.snapRadius": "Snap distance",
+  "StairBuilder.addExit": "Add access",
   "StairBuilder.branch": "Branch here",
   "StairBuilder.pointSelected": "Point selected. Choose move or branch.",
   "StairBuilder.branchApplyFirst": "Apply your changes before starting a branch.",

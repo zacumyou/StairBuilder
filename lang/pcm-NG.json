@@ -61,6 +61,7 @@
   "StairBuilder.showSnapGuides": "Show guide lines",
   "StairBuilder.showSnapGuidesHint": "Guide lines wey near go show small. The one wey snap go show green. Snapping get im own switch.",
   "StairBuilder.snapRadius": "Snap distance",
+  "StairBuilder.addExit": "Add entrance",
   "StairBuilder.branch": "Start branch here",
   "StairBuilder.pointSelected": "You don pick one point. Choose move or branch.",
   "StairBuilder.branchApplyFirst": "Apply your change before you start branch.",

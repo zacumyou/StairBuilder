@@ -61,6 +61,7 @@
   "StairBuilder.showSnapGuides": "ガイド線を表示",
   "StairBuilder.showSnapGuidesHint": "近くのガイド線を薄く、スナップ中の線を緑色で表示します。スナップは個別に切り替えられます。",
   "StairBuilder.snapRadius": "スナップ距離",
+  "StairBuilder.addExit": "出入口を追加",
   "StairBuilder.branch": "ここから分岐",
   "StairBuilder.pointSelected": "点を選択しました。移動または分岐を選んでください。",
   "StairBuilder.branchApplyFirst": "分岐を作成する前に変更を適用してください。",

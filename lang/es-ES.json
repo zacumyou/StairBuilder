@@ -61,6 +61,7 @@
   "StairBuilder.showSnapGuides": "Muestre las directrices",
   "StairBuilder.showSnapGuidesHint": "Muestre a los guías cercanos de forma débil y a los guias rotos de color verde.",
   "StairBuilder.snapRadius": "Distancia de ajuste",
+  "StairBuilder.addExit": "Añadir acceso",
   "StairBuilder.branch": "Crear ramal aquí",
   "StairBuilder.pointSelected": "Seleccionamos el punto.",
   "StairBuilder.branchApplyFirst": "Aplique sus cambios antes de iniciar una sucursal.",

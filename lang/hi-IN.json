@@ -61,6 +61,7 @@
   "StairBuilder.showSnapGuides": "दिशानिर्देश दिखाएं",
   "StairBuilder.showSnapGuidesHint": "पास के गाइडों को हल्के से दिखाएं और टूटे हुए गाइड को हरे रंग में दिखाएं।",
   "StairBuilder.snapRadius": "स्नैप दूरी",
+  "StairBuilder.addExit": "प्रवेश जोड़ें",
   "StairBuilder.branch": "यहाँ शाखा बनाएँ",
   "StairBuilder.pointSelected": "बिन्दु चुना गया है. स्थानांतरण या शाखा चुनें.",
   "StairBuilder.branchApplyFirst": "शाखा शुरू करने से पहले अपने बदलावों को लागू करें।",

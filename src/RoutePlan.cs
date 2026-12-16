@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace StairBuilder {
 internal sealed class RoutePlan {
+ internal int BranchSegments;
  internal sealed class Run {internal Vector3 A,B;internal bool Ramp;internal int Steps,SupportId;internal float Rise,Tread,WidthA,WidthB;
   internal float WidthAt(float t,float fallback)=>WidthA==0?fallback:Mathf.Lerp(WidthA,WidthB,t);
  }
@@ -73,7 +74,7 @@ internal sealed class RoutePlan {
    float length=Vector3.Dot(b-a,direction),height=Mathf.Abs(b.y-a.y);
    // Flat connectors may simply fill the small gap between adjacent turning pads.
    if(length<(height<.001f?.001f:.6f)-.00001f){error="landingSpace";return false;}
-   if(height<.001f){plan.Pads.Add(new Pad{SupportId=100+segment,Center=(a+b)*.5f,Forward=direction,ConnectionDistance=length*.5f,Width=s.Width,Length=length,Openings=new[]{-direction,direction}});plan.SizeSegment(firstRun,firstPad,a,b,wa,wb);continue;}
+   if(height<.001f){if(length>=.6f)plan.BranchSegments|=1<<segment;plan.Pads.Add(new Pad{SupportId=100+segment,Center=(a+b)*.5f,Forward=direction,ConnectionDistance=length*.5f,Width=s.Width,Length=length,Openings=new[]{-direction,direction}});plan.SizeSegment(firstRun,firstPad,a,b,wa,wb);continue;}
    bool forceRamp=s.Points[segment].ForceRamp;
    if(s.Ramp||forceRamp){
     int flights=s.AutoLandings?Math.Max(1,Mathf.CeilToInt(length/9f)):1;
@@ -89,6 +90,7 @@ internal sealed class RoutePlan {
     plan.SizeSegment(firstRun,firstPad,a,b,wa,wb);continue;
    }
    int count=Math.Max(1,(int)Math.Round(height/.17f));int rests=s.AutoLandings?(count-1)/15:0;
+   bool insertRests=s.AutoLandings;
    float runLength=length-rests*1.5f;
    if(!Layout.Solve(runLength,height,s.Width,out int n,out float rise,out float tread,out error)){
     int candidate=Math.Max(1,(int)Math.Round(height/.17f));
@@ -96,12 +98,13 @@ internal sealed class RoutePlan {
      plan.Runs.Add(new Run{Ramp=true,SupportId=segment*16,A=a.y<=b.y?a:b,B=a.y<=b.y?b:a});
      plan.Gentle=true;plan.SizeSegment(firstRun,firstPad,a,b,wa,wb);continue;
     }
-    return false;
+    if(!Layout.FitCompactFlight(length,height,s.Width,out n,out rise,out tread))return false;
+    insertRests=false;
    }
    var low=a.y<=b.y?a:b;var high=a.y<=b.y?b:a;var forward=high-low;forward.y=0;forward.Normalize();
    int completed=0;var cursor=low;
    while(completed<n){
-    int steps=s.AutoLandings?Math.Min(15,n-completed):n;
+    int steps=insertRests?Math.Min(15,n-completed):n;
     var end=cursor+forward*(steps*tread)+Vector3.up*(steps*rise);
     plan.Runs.Add(new Run{SupportId=segment*16+completed/15,A=cursor,B=end,Steps=steps,Rise=rise,Tread=tread});completed+=steps;cursor=end;
     if(completed<n){plan.Pads.Add(new Pad{SupportId=200+segment*16+completed/15,Center=cursor+forward*.75f,Forward=forward,ConnectionDistance=.75f,Width=s.Width,Length=1.5f,Openings=new[]{-forward,forward}});cursor+=forward*1.5f;}

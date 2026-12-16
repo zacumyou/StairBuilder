@@ -61,6 +61,7 @@
   "StairBuilder.showSnapGuides": "Onyesha miongozo",
   "StairBuilder.showSnapGuidesHint": "Waonyeshe viongozi wa karibu kwa upole na viongozi waliovunjika rangi ya kijani.",
   "StairBuilder.snapRadius": "Umbali wa kulinganisha",
+  "StairBuilder.addExit": "Ongeza njia",
   "StairBuilder.branch": "Anzisha tawi hapa",
   "StairBuilder.pointSelected": "Tumia hatua iliyochaguliwa, chagua hoja au tawi.",
   "StairBuilder.branchApplyFirst": "Tumia mabadiliko yako kabla ya kuanzisha ofisi ya tawi.",

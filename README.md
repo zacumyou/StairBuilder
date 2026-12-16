@@ -1,6 +1,8 @@
 # Stair Builder
 
-Version **0.9.66**. A Cities: Skylines II code mod for customizable stairs and ramps.
+Version **0.9.67**. A Cities: Skylines II code mod for customizable stairs and ramps.
+
+Add more entrances to a footbridge. While editing, hover over a straight, level section above ground, click the branch icon, then place the other end of the stairs.
 
 Mix stairs and ramps on one route. Copy a point’s width and height above ground to reuse them on another staircase.
 

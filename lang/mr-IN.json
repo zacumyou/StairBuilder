@@ -61,6 +61,7 @@
   "StairBuilder.showSnapGuides": "मार्गदर्शक तत्त्वे दाखवा",
   "StairBuilder.showSnapGuidesHint": "जवळपासच्या गाईड्सला हलकेपणाने दाखवा आणि फटलेल्या गाईडला हिरव्या रंगात दाखवा. फटके वेगळ्या पद्धतीने नियंत्रित केले जातात.",
   "StairBuilder.snapRadius": "जुळवण्याचे अंतर",
+  "StairBuilder.addExit": "प्रवेश जोडा",
   "StairBuilder.branch": "येथे फाटा तयार करा",
   "StairBuilder.pointSelected": "बिंदू निवडला. हलवा किंवा शाखा निवडा.",
   "StairBuilder.branchApplyFirst": "शाखा सुरू करण्यापूर्वी बदल करा.",

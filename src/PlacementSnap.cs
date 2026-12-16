@@ -4,6 +4,29 @@ namespace StairBuilder {
 internal static class PlacementSnap {
  internal struct Line { internal Vector3 Origin,Direction; internal bool Active; }
  internal sealed class Result { internal Vector3 Position; internal readonly List<Line> Lines=new List<Line>(); }
+ // An exit has no preceding segment of its own. Capture the parent frame once.
+ internal static Vector3 BranchAxis(Stair parent,int point,RoutePlan.Pad deck){
+  if(deck!=null)return deck.Forward;
+  int segment=point>0?point-1:0;
+  var axis=parent.Point(segment+1)-parent.Point(segment);
+  if(parent.Points[segment].Curved)axis=CurveSpan.From(parent,segment).FlatDirection(point>0?1:0);
+  axis.y=0;return axis.normalized;
+ }
+ internal static void Branch(Result result,Vector3 origin,Vector3 axis,bool deck,Vector3 raw,bool directions,bool rightAngle,float radius){
+  result.Lines.Clear();result.Position=raw;
+  if((!directions&&!rightAngle)||axis.sqrMagnitude<.0001f)return;
+  var delta=raw-origin;var side=Vector3.Cross(Vector3.up,axis);
+  // On a slab, a parallel exit would run along the railing. At a waypoint allow straight continuation.
+  var direction=!deck&&Mathf.Abs(Vector3.Dot(delta,axis))>Mathf.Abs(Vector3.Dot(delta,side))?axis:side;
+  origin.y=raw.y;
+  var projected=origin+direction*Vector3.Dot(delta,direction);
+  float error=(projected-raw).sqrMagnitude;
+  radius=Mathf.Clamp(radius,.1f,4f);
+  if(!rightAngle&&error>9*radius*radius)return;
+  bool active=rightAngle||error<=radius*radius;
+  if(active)result.Position=projected;
+  result.Lines.Add(new Line{Origin=origin,Direction=direction,Active=active});
+ }
  internal static Result Solve(Stair stair,int index,Vector3 raw,bool directions,bool alignment,bool rightAngle,float radius){
   var r=new Result{Position=raw};if(index<2||index>=stair.Points.Count)return r;
   var last=stair.Point(index-1);var axis=last-stair.Point(index-2);axis.y=0;if(axis.sqrMagnitude<.0001f)return r;axis.Normalize();

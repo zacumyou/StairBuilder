@@ -67,7 +67,7 @@ public partial class StairSystem {
    if(Draft.Points[i-1].Curved)continue;
    var a=Draft.Point(i-1);var b=Draft.Point(i);var forward=b-a;forward.y=0;if(forward.sqrMagnitude<.01f)continue;
    var right=Vector3.Cross(Vector3.up,forward.normalized);
-   foreach(float side in new[]{-1f,1f}){
+   for(int side=-1;side<=1;side+=2){
     var edge=right*(side*.5f);
     var start=Vector3.Lerp(a,b,.08f)+edge*Mathf.Lerp(plan.NodeWidths[i-1],plan.NodeWidths[i],.08f)+Vector3.up*.04f;
     var end=Vector3.Lerp(a,b,.92f)+edge*Mathf.Lerp(plan.NodeWidths[i-1],plan.NodeWidths[i],.92f)+Vector3.up*.04f;
