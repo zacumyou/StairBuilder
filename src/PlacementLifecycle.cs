@@ -17,7 +17,7 @@ public partial class StairSystem {
  }
  void Commit(){
  using(var perf=PerformanceLog.Begin("commit",Draft?.Id??0,true)){try{
-  if(!DetailedCanCommit||MovingPoint>=0)return;
+  if(!DetailedCanCommit||MovingPoint>=0||(copyBranches!=null&&pendingCopyDesign!=null))return;
   if(Draft.Id==0&&Stairs.Count>=10000){Status="limit";return;}
   if(!paths.Available){Status="prefabs";return;}
   int index=Draft.Id>0?Stairs.FindIndex(item=>item.Id==Draft.Id):-1;
@@ -30,7 +30,9 @@ public partial class StairSystem {
   // Tunnel lights belong to the native path set. A junction edit can also change its end caps.
   bool reusePaths=sameLayout&&old.NativeContactMask>=0&&
    (old.Style==3)==(s.Style==3)&&paths.Alive(old);
-  if(reusePaths){
+  if(copyBranches!=null){
+   StageCopyPaths(s);
+  }else if(reusePaths){
    s.TakePathsFrom(old);
   }else{
    paths.Create(s,Stairs);
@@ -43,6 +45,7 @@ public partial class StairSystem {
    if(visuals.TryGetValue(s.Id,out var previous))previous.Dispose();
   }else nextId++;
   Stairs.Add(s);
+  if(copyBranches!=null)InstallCopyBranches();
   if(GizmoHeld){GizmoCommits++;ResetGizmo();}
   ClearPreviewHistory();visuals[s.Id]=visual;preview=null;visual.Root.name="Stair Builder "+s.Id;PerformanceLog.Event("commit.previewReused",s.Id,1);Draft=null;HaveA=HaveB=false;MovingPoint=-1;
   SelectedSupport=HoverSupport=HoverPoint=-1;HoverStairId=0;
