@@ -117,7 +117,7 @@ Store up to **50 templates**, with **search, rename, overwrite with the current 
 
 Select or edit a completed staircase to show its floating action icons. Hover over each icon to see what it does.
 
-*   **Copy:** Place another staircase with the same design. Right-drag to rotate the copy while it follows your cursor, then left-click to place it. The completed copy stays selected as one object. Choose **Edit** when you want to change individual points. This icon is hidden while creating a brand-new staircase.
+*   **Copy:** Select a footbridge or one of its branches to copy all connected stairs together. Right-drag to rotate the entire preview, then left-click to place it. You can still select each staircase separately and choose **Edit** to change its points. This icon is hidden while creating a brand-new staircase.
 *   **Move:** Relocate the whole staircase while keeping its height. Choose the new position, then click **Apply changes**.
 *   **Save as template:** Keep the current design for later.
 

@@ -23,7 +23,7 @@ public partial class StairSystem {
  void ResetAutoBridge(){}
  void ClearPreviewHistory(){}
  void PlayStairSound(int sound){}
- void Cancel(){preview?.Dispose();preview=null;Draft=null;}
+ void Cancel(){ClearCopy();preview?.Dispose();preview=null;Draft=null;}
  readonly TestRenderer Renderer=new TestRenderer();
  sealed class Visual {
   internal sealed class Node {internal string name;internal void SetActive(bool active){}}
@@ -41,6 +41,7 @@ public partial class StairSystem {
   internal int Creates,Deletes;
   internal readonly Dictionary<Entity,WalkingPlan> Layouts=new Dictionary<Entity,WalkingPlan>();
   internal bool FailNext;
+  internal int FailId=-1;
   internal bool Available=>true;
   internal bool Alive(Stair s)=>live.Contains(s.Area)&&live.Contains(s.AccessA)&&live.Contains(s.AccessB)&&s.ExtraPaths.TrueForAll(live.Contains);
   internal int Count=>live.Count;
@@ -51,7 +52,7 @@ public partial class StairSystem {
    s.NativeContactMask=BranchPlan.ContactMask(s,neighbors);
    var walking=WalkingPlan.BuildConnected(plan,s,s.NativeContactMask);
    Require(walking.Areas.Count>0,"empty walking layout");
-   if(FailNext){FailNext=false;throw new InvalidOperationException("injected path failure");}
+   if(FailNext||s.Id==FailId){FailNext=false;throw new InvalidOperationException("injected path failure");}
    s.Area=New();s.AccessA=New();s.AccessB=New();s.ExtraPaths=new List<Entity>();
    for(int i=1;i<walking.Areas.Count;i++)s.ExtraPaths.Add(New());
    if(s.Style==3)s.ExtraPaths.Add(New());
@@ -76,6 +77,7 @@ public partial class StairSystem {
   Commit();Require(Draft==null&&ReferenceEquals(visuals[design.Id],display)&&!display.Disposed,"preview transfer");
  }
  internal static void RunPlacementLifecycle(){
+  new StairSystem().ConnectedCopyScenario();
   var system=new StairSystem();system.Simulate();new StairSystem().CheckRepair();new StairSystem().ConnectedScenario();new StairSystem().FloatingCopyScenario();new StairSystem().PointWidthScenario();
  }
  void PointWidthScenario(){

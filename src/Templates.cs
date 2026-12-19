@@ -80,13 +80,22 @@ public partial class StairSystem {
  }
  void CopyDraft(){if(CanStoreTemplate)StartGroup(Draft,selectWhole:true);}
  void StartGroup(Stair source,bool move=false,bool selectWhole=false){
+  var branches=selectWhole&&!move?CollectBranches(source):null;
   var relative=StairTemplate.From(source,"copy").Create();Cancel();Open=true;Activate();groupSource=relative;PlayStairSound(5);groupAngle=groupLift=0;groupAnchor=source.A;groupPivot=CopyPivot(relative);groupCursorOffset=Vector3.zero;rebaseCursor=false;
+  copyBranches=branches;
+  // A side flight starts at the deck. Keep it above the cursor's ground hit.
+  if(branches!=null&&BranchPlan.Elevated(source.A,source.GroundA.y)){
+   groupLift=source.OffsetA;groupAnchor.y=source.GroundA.y;
+  }
   selectCopyAfterPlacement=selectWhole;groupMove=move;groupMoveHeight=source.A.y;
   Draft=relative.Copy();if(move)Draft.Id=source.Id;Width=Draft.Width;HaveA=true;HaveB=false;ActivePoint=0;MovingPoint=0;addObjects=addNetworks=!move;Status=move?"placeMove":"placeCopy";PositionGroup();
  }
  void PositionGroup(bool settle=false){
   if(!GroupPlacement||Draft==null)return;var rotation=Quaternion.Euler(0,groupAngle,0);var terrain=World.GetOrCreateSystemManaged<Game.Simulation.TerrainSystem>().GetHeightData();
-  for(int i=0;i<Draft.Points.Count;i++){var position=groupAnchor+groupPivot+rotation*(groupSource.Point(i)-groupPivot)+Vector3.up*groupLift;float ground=i==0||settle?Game.Simulation.TerrainUtils.SampleHeight(ref terrain,(Unity.Mathematics.float3)position):Draft.Points[i].Ground.y;Draft.Points[i].AtHeight(new Vector3(position.x,ground,position.z),position.y);Draft.Points[i].HandleOut=rotation*groupSource.Points[i].HandleOut;Draft.Points[i].HandleIn=rotation*groupSource.Points[i].HandleIn;}
+  float Ground(Vector3 p)=>Game.Simulation.TerrainUtils.SampleHeight(ref terrain,(Unity.Mathematics.float3)p);
+  PositionCopy(groupSource,Draft,groupAnchor,groupPivot,rotation,groupLift,Ground,settle);
+  if(settle&&copyBranches!=null)foreach(var branch in copyBranches)
+   PositionCopy(branch.Design,branch.Design,groupAnchor,groupPivot,rotation,groupLift,Ground,true);
  }
  void CursorGroup(Vector3 point,bool click){
   if(groupMove)point.y=groupMoveHeight;
@@ -94,7 +103,11 @@ public partial class StairSystem {
   point+=groupCursorOffset;
   if(groupAnchor!=point||click){groupAnchor=point;PositionGroup(click);}if(click){
    bool whole=selectCopyAfterPlacement;selectCopyAfterPlacement=false;
-   groupSource=null;groupMove=false;MovingPoint=-1;HaveB=true;Status="adjust";Rebuild();
+   groupSource=null;groupMove=false;MovingPoint=-1;HaveB=true;Status="adjust";
+   if(copyBranches!=null){
+    pendingCopyDesign=Draft.Copy();BeginPreviewJob();return;
+   }
+   Rebuild();
    if(whole){
     pendingCopyDesign=Draft.Copy();return;
    }

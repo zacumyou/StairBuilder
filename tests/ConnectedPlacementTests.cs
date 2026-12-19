@@ -7,6 +7,10 @@ public partial class StairSystem {
  sealed class TestRenderer {
   internal int FailId=-1;
   internal readonly List<int> Builds=new List<int>();
+  internal IEnumerable<int> BuildSteps(Stair stair,IEnumerable<Stair> city,bool coarse,Visual picking,Action<Visual> completed){
+   yield return 0;
+   completed(Build(stair,city,coarse));
+  }
   internal Visual Build(Stair stair,IEnumerable<Stair> city,bool coarse){
    Builds.Add(stair.Id);
    if(stair.Id==FailId)throw new InvalidOperationException("injected neighbor failure");
@@ -15,6 +19,60 @@ public partial class StairSystem {
    string Key(Vector3 p)=>p.x.ToString("R")+","+p.y.ToString("R")+","+p.z.ToString("R");
    return new Visual{Coarse=coarse,RailPlan=rails,Rails=string.Join(";",rails.Bars.Select(b=>Key(b.A)+":"+Key(b.B)))};
   }
+ }
+ void ConnectedCopyScenario(){
+  Stair Place(Vector3 a,Vector3 b){
+   Prepare(new Stair{GroundA=a,GroundB=b});Commit();return Stairs[Stairs.Count-1];
+  }
+  var deck=Place(new Vector3(0,5,0),new Vector3(0,5,32));
+  var side=Place(new Vector3(1,5,10),new Vector3(11,0,10));
+  var tail=Place(new Vector3(11,0,10),new Vector3(21,0,10));
+  var opposite=Place(new Vector3(-1,5,20),new Vector3(-11,0,20));
+  Place(new Vector3(1.6f,5,15),new Vector3(11,0,15)); // near, not touching
+  Place(new Vector3(1,2,7),new Vector3(11,0,7)); // same edge, lower level
+  var neighbor=Place(new Vector3(95,2,30),new Vector3(106,2,30)); // will touch only the copied tail
+  var oldArea=neighbor.Area;var oldVisual=visuals[neighbor.Id];
+  var originalArea=deck.Area;var originalRails=visuals[deck.Id].Rails;
+  int count=Stairs.Count,firstId=nextId,live=paths.Count;
+  Require(CollectBranches(side).Count==3&&CollectBranches(tail).Count==3,"traverse connections in both directions");
+  Require(CollectBranches(neighbor)==null,"isolated stair");
+  void PrepareCopy(){
+   copyBranches=CollectBranches(deck);
+   Require(copyBranches.Count==3,"copy reachable stairs only");
+   var anchor=new Vector3(100,6,30);var pivot=new Vector3(0,0,16);
+   var turn=new Quaternion(0,.70710678f,0,.70710678f);
+   var relative=StairTemplate.From(deck,"copy").Create();
+   Draft=relative.Copy();
+   PositionCopy(relative,Draft,anchor,pivot,turn,1,p=>2,true);
+   foreach(var b in copyBranches)PositionCopy(b.Design,b.Design,anchor,pivot,turn,1,p=>2,true);
+   pendingCopyDesign=Draft.Copy();
+   foreach(var step in BuildCopySteps(pendingCopyDesign,v=>preview=v)){}
+   previewReady=true;HaveA=HaveB=true;
+  }
+  PrepareCopy();var discarded=copyBranches[0].Preview;
+  discarded.NativeReady=false;Require(CommitPendingCopy()==0&&Stairs.Count==count,"wait for branch detail");
+  Cancel();Require(discarded.Disposed&&CommitPendingCopy()==0&&paths.Count==live,"cancel whole preview");
+  PrepareCopy();paths.FailId=firstId+2;
+  try{CommitPendingCopy();Require(false,"expected path failure");}catch(InvalidOperationException){}
+  paths.FailId=-1;
+  Require(Stairs.Count==count&&paths.Count==live&&nextId==firstId&&copyBranches==null,"no partial copy on failure");
+  PrepareCopy();Renderer.FailId=neighbor.Id;
+  try{CommitPendingCopy();Require(false,"expected neighbor failure");}catch(InvalidOperationException){}
+  Renderer.FailId=-1;
+  Require(Stairs.Count==count&&paths.Count==live&&neighbor.Area==oldArea&&!oldVisual.Disposed,"preserve neighbor on failure");
+  PrepareCopy();Require(CommitPendingCopy()==firstId&&CommitPendingCopy()==0,"commit once and select root");
+  Require(Stairs.Count==count+4&&nextId==firstId+4,"one new id per member");
+  var copied=Stairs[count];var flight=Stairs[count+1];
+  Require(flight.A==new Vector3(94,7,45)&&flight.OffsetA==5&&flight.B.y==2,"shared pivot, lift and terrain");
+  Require(CollectBranches(copied).Count==4&&BranchPlan.EndpointContacts(flight,copied)==1,"copy remains connected");
+  Require(neighbor.NativeContactMask==1&&oldVisual.Disposed&&paths.Alive(neighbor),"update existing neighbor at destination");
+  Require(deck.Area==originalArea&&visuals[deck.Id].Rails==originalRails&&paths.Alive(side)&&paths.Alive(opposite),"original unchanged");
+  for(int i=count;i<Stairs.Count;i++){
+   var s=Stairs[i];
+   Require(paths.Alive(s)&&s.NativeContactMask==BranchPlan.ContactMask(s,Stairs),"copied pedestrian contacts");
+   Require(visuals[s.Id].Rails==new TestRenderer().Build(s,Stairs,false).Rails,"copied railing openings");
+  }
+  Console.WriteLine("PASS connected copy, nested branches, rotation, cancellation, rollback, walking contacts and rails");
  }
  void ConnectedScenario(){
   Stair Line(float x,float z,float x2,float z2)=>new Stair{GroundA=new Vector3(x,0,z),GroundB=new Vector3(x2,0,z2)};

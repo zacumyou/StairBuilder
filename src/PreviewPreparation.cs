@@ -16,7 +16,9 @@ public partial class StairSystem {
  void BeginPreviewJob(){
   CancelPreviewJob();pendingPreviewDesign=Draft.Copy();pendingPreviewRevision=geometryRevision;previewReady=false;
   previewTimer=System.Diagnostics.Stopwatch.StartNew();previewMaxSlice=0;
-  previewJob=Renderer.BuildSteps(pendingPreviewDesign,new List<Stair>(Stairs),false,null,v=>pendingPreview=v).GetEnumerator();
+  previewJob=copyBranches!=null
+   ?BuildCopySteps(pendingPreviewDesign,v=>pendingPreview=v).GetEnumerator()
+   :Renderer.BuildSteps(pendingPreviewDesign,new List<Stair>(Stairs),false,null,v=>pendingPreview=v).GetEnumerator();
  }
  void TickPreviewJob(long deadline){
   if(previewJob==null||System.Diagnostics.Stopwatch.GetTimestamp()>=deadline)return;

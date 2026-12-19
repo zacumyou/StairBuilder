@@ -27,22 +27,31 @@ public partial class StairSystem {
    try{return UpdateConnectedStairs(before,after);}catch{perf?.Fail();throw;}
   }
  }
- bool UpdateConnectedStairs(Stair before,Stair after){
+ bool UpdateConnectedStairs(Stair before,Stair after,List<Stair> additions=null){
   var future=new List<Stair>(Stairs);
   if(before!=null)future.Remove(before);
-  if(after!=null)future.Add(after);
+  if(additions!=null)future.AddRange(additions);
+  else if(after!=null)future.Add(after);
   var updates=new List<JunctionUpdate>();
   bool editingAnother=after==null&&Draft!=null&&Draft.Id!=before.Id;
   bool refreshDraft=editingAnother&&OpeningsChanged(Draft,before,null);
   try{
    foreach(var neighbor in Stairs){
-    bool oldNear=BranchPlan.MayTouch(neighbor,before),newNear=BranchPlan.MayTouch(neighbor,after);
-    if(!oldNear&&!newNear)continue;
-    int oldEnds=oldNear?BranchPlan.EndpointContacts(neighbor,before):0;
-    int newEnds=newNear?BranchPlan.EndpointContacts(neighbor,after):0;
+    bool oldNear=BranchPlan.MayTouch(neighbor,before);
+    int oldEnds=oldNear?BranchPlan.EndpointContacts(neighbor,before):0,newEnds=0;
+    bool railChanged=false;
+    if(additions==null){
+     bool newNear=BranchPlan.MayTouch(neighbor,after);
+     if(!oldNear&&!newNear)continue;
+     if(newNear)newEnds=BranchPlan.EndpointContacts(neighbor,after);
+     railChanged=OpeningsChanged(neighbor,before,after,oldNear,newNear);
+    }else foreach(var added in additions){
+     if(!BranchPlan.MayTouch(neighbor,added))continue;
+     newEnds|=BranchPlan.EndpointContacts(neighbor,added);
+     railChanged|=OpeningsChanged(neighbor,null,added,false,true);
+    }
     bool pathsChanged=(oldEnds!=newEnds||(neighbor.NativeContactMask<0&&(oldEnds|newEnds)!=0))&&
      neighbor.NativeContactMask!=BranchPlan.ContactMask(neighbor,future);
-    bool railChanged=OpeningsChanged(neighbor,before,after,oldNear,newNear);
     if(!pathsChanged&&!railChanged)continue;
     var update=new JunctionUpdate{Owner=neighbor};updates.Add(update);
     if(pathsChanged){

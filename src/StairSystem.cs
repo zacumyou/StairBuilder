@@ -43,7 +43,11 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
   if(aiMode&&aiPicked)return;
   if(CurvePrototypeActive){DrawCurvePrototype();return;}
   if(GroupPlacement||(GizmoHeld&&rotationPressed)){
-   StairGuide.Draw(World.GetOrCreateSystemManaged<Game.Rendering.OverlayRenderSystem>(),GuideDesign,false,null,RigidGuideTransform());
+   var overlay=World.GetOrCreateSystemManaged<Game.Rendering.OverlayRenderSystem>();
+   var transform=RigidGuideTransform();
+   StairGuide.Draw(overlay,GuideDesign,false,null,transform);
+   if(GroupPlacement&&copyBranches!=null)foreach(var branch in copyBranches)
+    StairGuide.Draw(overlay,branch.Design,false,null,transform);
    return;
   }
   DrawCurveHandles();
@@ -110,7 +114,12 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
     Mod.Options.PanelPosition=Mathf.Clamp01(px).ToString("R",CultureInfo.InvariantCulture)+","+Mathf.Clamp01(py).ToString("R",CultureInfo.InvariantCulture);Mod.Options.ApplyAndSave();
    }return;
   }
-  if(pendingCopyDesign!=null&&value!="uiSound"&&!value.StartsWith("view:")&&!value.StartsWith("hoverPoint:"))pendingCopyDesign=null;
+  if(pendingCopyDesign!=null&&value!="uiSound"&&!value.StartsWith("view:")&&!value.StartsWith("hoverPoint:")){
+   if(copyBranches!=null){
+    if(value!="cancel"&&value!="toggle"&&value!="new")return;
+    Cancel();
+   }else pendingCopyDesign=null;
+  }
   if(value=="toggle"){Open=!Open;if(Open)Activate();else{Cancel();var t=World.GetOrCreateSystemManaged<ToolSystem>();if(t.activeTool is StairTool)t.activeTool=World.GetOrCreateSystemManaged<DefaultToolSystem>();}return;}
   if(value=="uiSound"){PlayStairSound(5);return;}
   if(value=="detailClose"){DetailId=0;return;}
@@ -317,7 +326,7 @@ public partial class StairSystem:GameSystemBase,IDefaultSerializable {
   if(Draft!=null){SelectedSupport=HoverSupport;Status=SelectedSupport>=0?"supportSelected":"adjust";}
  }
  internal void Cancel(){
-  pendingCopyDesign=null;rotationPressed=false;CancelPreviewJob();
+  rotationPressed=false;CancelPreviewJob();ClearCopy();
   ResetAutoBridge();
   curveHandle=curveSegment=-1;curveBefore=null;nextCurveOverride=null;curveGuidePoint=null;selectedCurveHandle=selectedCurveSegment=-1;
   curvePrototype?.Clear();
