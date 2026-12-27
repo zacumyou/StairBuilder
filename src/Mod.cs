@@ -13,6 +13,7 @@ public sealed class Mod:IMod {
   Locale.Register();
   update.UpdateBefore<CurvePrefabSystem,Game.Prefabs.PrefabInitializeSystem>(SystemUpdatePhase.PrefabUpdate);
   update.UpdateBefore<CurveBeforeSerializeSystem,Game.Serialization.SerializerSystem>(SystemUpdatePhase.Serialize);
+  update.UpdateAfter<CurveAfterSerializeSystem,Game.Serialization.SerializerSystem>(SystemUpdatePhase.Serialize);
   update.UpdateAt<StairSystem>(SystemUpdatePhase.ToolUpdate);update.UpdateAt<StairTool>(SystemUpdatePhase.ToolUpdate);update.UpdateAt<StairUI>(SystemUpdatePhase.UIUpdate);
   World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<Game.Serialization.SerializerSystem>().SetDirty();
   BulldozerBridge.Install(this);SurfaceBridge.Install(this);
