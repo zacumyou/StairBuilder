@@ -26,6 +26,7 @@ internal sealed class NativeCurveLibrary:IDisposable {
  readonly StairRenderer renderer;readonly PrefabSystem prefabs;readonly EntityManager em;
  readonly Dictionary<int,int> templates=new Dictionary<int,int>();
  readonly List<PrefabBase> owned=new List<PrefabBase>();
+ readonly List<Entity> hiddenFromSave=new List<Entity>();
  internal NativeCurveLibrary(StairRenderer renderer,PrefabSystem prefabs,EntityManager em){this.renderer=renderer;this.prefabs=prefabs;this.em=em;}
  internal void Attach(Visual owner,Stair s,CurveSpan span){
   string key=s.Style+"_"+s.EffectiveRailing+"_"+s.Width.ToString("R",CultureInfo.InvariantCulture)+"_"+s.DeckColor+"_"+s.RailColor+(span.Source==null?"":"_profile_"+span.SourceLength.ToString("R",CultureInfo.InvariantCulture)+"_"+(span.D.y-span.A.y).ToString("R",CultureInfo.InvariantCulture)+"_"+s.Ramp+"_"+s.AutoLandings+"_v"+(span.B.y-span.A.y).ToString("R",CultureInfo.InvariantCulture)+"_"+(span.C.y-span.A.y).ToString("R",CultureInfo.InvariantCulture));
@@ -47,7 +48,15 @@ internal sealed class NativeCurveLibrary:IDisposable {
    catch(Exception e){preparing.Error=e.Message;EndPreparation(true);Mod.Log.Warn("Styled curve prefab preparation failed (handled): "+e);}
   }
  }
- internal void BeforeSerialize(){foreach(var v in views)v.ReleaseEntity();}
+ internal void HideFromSave(){
+  hiddenFromSave.Clear();
+  foreach(var view in views)if(view.HasLiveEntity)hiddenFromSave.Add(view.Entity);
+  foreach(var entity in hiddenFromSave)em.AddComponent<Deleted>(entity);
+ }
+ internal void RestoreAfterSave(){
+  foreach(var entity in hiddenFromSave)if(em.Exists(entity))em.RemoveComponent<Deleted>(entity);
+  hiddenFromSave.Clear();
+ }
  internal void Tick(){for(int i=views.Count-1;i>=0;i--){if(views[i].Disposed){views.RemoveAt(i);continue;}views[i].Tick();}}
  int Template(Material source){
   bool transparent=source.renderQueue>=3000||(source.HasProperty("_SurfaceType")&&source.GetFloat("_SurfaceType")>.5f)||source.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT");
@@ -123,6 +132,8 @@ internal sealed class NativeStyledCurve:IDisposable {
  readonly Visual owner;readonly CurveSpan local;readonly NativeCurveLibrary.Entry entry;readonly EntityManager em;readonly PrefabSystem prefabs;
  Entity entity;bool hidden;Vector3 lastOrigin;Quaternion lastRotation;internal bool Disposed,Ready;internal string Error=>entry.Error;
  internal NativeStyledCurve(Visual owner,CurveSpan curve,NativeCurveLibrary.Entry entry,EntityManager em,PrefabSystem prefabs){this.owner=owner;this.entry=entry;this.em=em;this.prefabs=prefabs;local=new CurveSpan{A=curve.A-owner.Origin,B=curve.B-owner.Origin,C=curve.C-owner.Origin,D=curve.D-owner.Origin,Profile=curve.Profile,Source=curve.Source,WidthA=curve.WidthA,WidthB=curve.WidthB,SourceLength=curve.SourceLength};}
+ internal Entity Entity=>entity;
+ internal bool HasLiveEntity=>entity!=Entity.Null&&em.Exists(entity)&&!em.HasComponent<Deleted>(entity);
  internal bool Needs(NativeCurveLibrary.Entry candidate)=>!Disposed&&ReferenceEquals(entry,candidate)&&owner.Root!=null&&owner.Root.activeSelf;
  internal void Tick(){
   if(Disposed||entry.Error!=null)return;
@@ -150,8 +161,7 @@ internal sealed class NativeStyledCurve:IDisposable {
  // SerializerSystem.CreateQuery excludes Deleted. Keep the entity valid for
  // pending end-frame commands and let the game retire its render components.
  internal void ReleaseEntity(){
-  if(entity!=Entity.Null&&em.Exists(entity)&&!em.HasComponent<Deleted>(entity))
-   em.AddComponent<Deleted>(entity);
+  if(HasLiveEntity)em.AddComponent<Deleted>(entity);
   entity=Entity.Null;Ready=false;hidden=false;
  }
  public void Dispose(){if(Disposed)return;ReleaseEntity();Disposed=true;entry.Users--;}

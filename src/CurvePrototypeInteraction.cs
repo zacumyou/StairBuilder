@@ -39,7 +39,8 @@ public partial class StairSystem {
    if(plane.Raycast(ray,out float distance)&&distance>0&&distance<10000)curvePrototype.Move(curvePrototype.Drag,(Unity.Mathematics.float3)ray.GetPoint(distance));
   }else if(world&&click&&ground.HasValue&&curvePrototype.Placed<2)curvePrototype.Place(ground.Value);
  }
- internal void BeforeSerializeCurves()=>renderer?.BeforeSerializeCurves();
+ internal void HideCurvesFromSave()=>renderer?.HideCurvesFromSave();
+ internal void RestoreCurvesAfterSave()=>renderer?.RestoreCurvesAfterSave();
  internal void PrepareCurvePrefabs(){curvePrototype?.PreparePrefabs();renderer?.PrepareCurves();}
  internal void TickCurvePrototype()=>curvePrototype?.Tick();
  internal void DrawCurvePrototype(){

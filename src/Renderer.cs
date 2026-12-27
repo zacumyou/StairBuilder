@@ -63,7 +63,8 @@ internal sealed partial class StairRenderer:IDisposable {
  readonly NativeCurveLibrary curveLibrary;
  internal void PrepareCurves()=>curveLibrary.Prepare();
  internal void TickCurves()=>curveLibrary.Tick();
- internal void BeforeSerializeCurves()=>curveLibrary.BeforeSerialize();
+ internal void HideCurvesFromSave()=>curveLibrary.HideFromSave();
+ internal void RestoreCurvesAfterSave()=>curveLibrary.RestoreAfterSave();
  readonly SharedGeometry shared=new SharedGeometry();
  readonly SurfaceColor.Pool colors=new SurfaceColor.Pool();
  internal object CacheStats=>new{shared.Hits,shared.Misses,shared.Inventory,colors=colors.State,loadedModules=modules.Count,repeatTextures=tiledTextures.Count};
